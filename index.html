@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0B0C">
+<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="운동">
@@ -12,7 +13,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'">
 <title>운동</title>
 <style>
-:root { --bg: #0B0B0C; --card: #161618; --line: #26262A; --ink: #F2F2F2; --dim: #8A8A90; --acc: #FF6B00; --acc2: #E05E00; --ok: #3DDC84; --bad: #FF3B30; }
+:root { color-scheme: dark; --bg: #0B0B0C; --card: #161618; --line: #26262A; --ink: #F2F2F2; --dim: #8A8A90; --acc: #FF6B00; --acc2: #E05E00; --ok: #3DDC84; --bad: #FF3B30; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.35 -apple-system, 'Apple SD Gothic Neo', system-ui, sans-serif;
@@ -23,6 +24,7 @@ h2 { font-size: 13px; color: var(--dim); font-weight: 700; letter-spacing: .04em
 button, input, textarea, select { font: inherit; color: inherit; }
 button { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; cursor: pointer; min-height: 44px; }
 button:active { opacity: .8; }
+input, textarea, select { font-size: 16px; }
 input, textarea { background: #0E0E10; border: 1px solid var(--line); border-radius: 12px; padding: 10px; width: 100%; min-width: 0; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input[type=number] { -moz-appearance: textfield; }
@@ -49,7 +51,7 @@ input:focus, textarea:focus { outline: 2px solid var(--acc); outline-offset: -1p
 .mh button { background: none; border: 0; color: var(--dim); font-size: 22px; width: 40px; min-height: 36px; padding: 0; }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
 .cal .h { color: var(--dim); font-size: 11px; }
-.cal button { height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--dim); }
+.cal button { height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--dim); }
 .cal button i { font-style: normal; font-size: 10px; font-weight: 800; line-height: 12px; min-height: 12px; }
 .cal button.plan { color: var(--ink); } .cal button.plan i { color: var(--acc); }
 .cal button.done { background: #1E3B2A; color: var(--ink); } .cal button.done i { color: var(--ok); }
@@ -87,7 +89,7 @@ input:focus, textarea:focus { outline: 2px solid var(--acc); outline-offset: -1p
 .accx { padding: 6px 0 4px; border-top: 1px solid var(--line); }
 .accx:first-of-type { border-top: 0; }
 .ah { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
-.ah button { min-height: 32px; padding: 2px 10px; }
+.ah button { min-height: 40px; padding: 2px 10px; }
 .accx .set input { width: 76px; flex: none; text-align: right; font-size: 18px; padding: 8px; }
 .accx .set .dim { flex: 1; text-align: center; }
 .addset { width: 100%; background: none; border-style: dashed; color: var(--dim); min-height: 38px; margin-top: 6px; }
@@ -102,6 +104,8 @@ input:focus, textarea:focus { outline: 2px solid var(--acc); outline-offset: -1p
 .plist { overflow-y: auto; flex: 1; min-height: 120px; }
 .plist button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; padding: 12px 4px; }
 .plist .eq { color: var(--dim); font-size: 12px; flex: none; }
+body.timing { padding-bottom: calc(env(safe-area-inset-bottom) + 160px); }
+body.typing #timer { display: none; }
 #timer { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 78px); height: 64px; border-radius: 18px; background: var(--acc); color: #000;
   display: flex; align-items: center; padding: 0 12px 0 16px; gap: 8px; z-index: 5; }
 #timer .num { font-size: 34px; flex: 1; }
@@ -145,7 +149,10 @@ svg text { fill: var(--dim); font-size: 10px; }
 .hist .t { display: flex; justify-content: space-between; align-items: center; }
 .hist .l { color: var(--dim); font-size: 13px; margin-top: 3px; }
 .hist .l .num { color: var(--ink); font-size: 14px; }
-.hist button, .ib button { min-height: 32px; padding: 2px 10px; flex: none; align-self: flex-start; }
+.install { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.install span { flex: 1; }
+.install button { min-height: 40px; padding: 2px 10px; flex: none; }
+.hist button, .ib button { min-height: 40px; padding: 2px 10px; flex: none; align-self: flex-start; }
 .ib { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 /* settings */
 .gt { color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: .06em; margin: 0 0 6px 6px; }
@@ -184,6 +191,7 @@ body[data-view="setup"] nav, body[data-view="sess"] nav { display: none; }
     <div class="cal" id="calGrid"></div>
   </div>
   <div class="card" id="dayCard"></div>
+  <div class="card install" id="install" hidden><span>공유 버튼 → <b>홈 화면에 추가</b> 하면 앱처럼 쓰고 운동 알림도 받아.</span><button id="installX" aria-label="닫기">✕</button></div>
   <div id="unsent" class="dim"></div>
 </section>
 
@@ -528,7 +536,7 @@ function selfTest() {
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 // Public half of this app's own VAPID key pair; the private half lives only in Apps Script's Script Properties.
 const VAPID_PUBLIC = 'BFwkN2lD3jDrss0gmNRMvw5xz8t5Og0beePCEsfPXn7BO99rFD0rGiO2TUJh5Wjyt_cQylV6_ZJgepouvOuxM6E';
 function normalize(d) {
@@ -677,7 +685,7 @@ function renderCal() {
   } else if (c.startDate > calSel) body += `<p class="dim">시작 전 · ${md(c.startDate)}부터 ${prog.name}</p>`;
   else if (!done.length) body += `<p class="dim">${isOver(c, n0) ? '12주 완료! 설정에서 새 5RM으로 다시 시작해.' : '쉬는 날'}</p>`;
   $('dayCard').className = 'card' + (plan || !hasPlan() ? ' hero' : '');
-  $('dayCard').innerHTML = (hasPlan() ? head : '') + `<div style="margin-top:6px">${body}</div>`;
+  $('dayCard').innerHTML = (hasPlan() && !(plan && isToday) ? head : '') + `<div style="margin-top:6px">${body}</div>`;   // today's plan has its own 오늘 tag
 }
 $('calGrid').onclick = e => { const b = e.target.closest('[data-date]'); if (b) { calSel = b.dataset.date; renderCal(); } };
 $('dayCard').onclick = e => {
@@ -685,6 +693,10 @@ $('dayCard').onclick = e => {
   if (e.target.closest('[data-setup]')) openSetup();
 };
 const moveMonth = k => { const [y, m] = calMonth.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); calMonth = d.toISOString().slice(0, 7); renderCal(); };
+// In Safari (not the home-screen app): one line on how to install; push alerts only work installed.
+const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+$('install').hidden = standalone || !!store.get('installHid');
+$('installX').onclick = () => { store.set('installHid', 1); $('install').hidden = true; };
 $('calPrev').onclick = () => moveMonth(-1);
 $('calNext').onclick = () => moveMonth(1);
 
@@ -795,8 +807,11 @@ setInterval(() => { if (document.body.dataset.view === 'sess' && document.active
 
 // Rest timer: counts from an end time, so it is right after the phone sleeps or the app is in the background.
 let tEnd = 0, tTick, beeped = false;
-function startTimer(sec) { tEnd = Date.now() + sec * 1000; beeped = false; $('timer').hidden = false; clearInterval(tTick); tTick = setInterval(drawTimer, 250); drawTimer(); }
-function stopTimer() { clearInterval(tTick); $('timer').hidden = true; }
+function startTimer(sec) { tEnd = Date.now() + sec * 1000; beeped = false; $('timer').hidden = false; document.body.classList.add('timing'); clearInterval(tTick); tTick = setInterval(drawTimer, 250); drawTimer(); }
+function stopTimer() { clearInterval(tTick); $('timer').hidden = true; document.body.classList.remove('timing'); }
+const typing = () => ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName);
+document.addEventListener('focusin', () => document.body.classList.toggle('typing', typing()));
+document.addEventListener('focusout', () => setTimeout(() => document.body.classList.toggle('typing', typing()), 0));
 function drawTimer() {
   const left = Math.round((tEnd - Date.now()) / 1000), a = Math.abs(left);
   $('tLeft').textContent = (left < 0 ? '+' : '') + mmss(a) + (left <= 0 ? ' 다음 세트!' : '');
@@ -815,7 +830,11 @@ function beep() {
     o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.6);
   } catch (e) { /* no sound is fine */ }
 }
-document.addEventListener('click', () => { if (actx?.state === 'suspended') actx.resume(); }, { capture: true });
+document.addEventListener('click', () => { if (actx?.state === 'suspended' && !document.hidden) actx.resume(); }, { capture: true });
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* older iOS */ }
+const hush = () => { if (actx?.state === 'running') actx.suspend(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+addEventListener('pagehide', hush);
 
 // ---------- 기록 ----------
 const r1 = x => Math.round(x * 10) / 10;
@@ -1035,6 +1054,9 @@ $('oldSave').onclick = () => {
 };
 $('test').onclick = async () => {
   const old = { url: store.get('url'), token: store.get('token') };
+  // a whole setup link pasted into 주소 works too (…#url=…&token=…)
+  const pasted = new URLSearchParams(($('url').value.split('#')[1] || ''));
+  if (pasted.get('url') && pasted.get('token')) { $('url').value = pasted.get('url'); $('token').value = pasted.get('token'); }
   store.set('url', $('url').value.trim()); store.set('token', $('token').value.trim());
   $('status').textContent = '확인 중…';
   try {
@@ -1110,9 +1132,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!navigator.serviceWorker.controller || reloaded) return;
-    // mid-session checks are saved, but don't yank the page while the rest timer runs or the wizard is open
+    // checks are saved, but don't yank the page during a session, while typing, or with the wizard or picker open
     const go = () => { if (!reloaded) { reloaded = true; location.reload(); } };
-    if ($('timer').hidden && !wz) go(); else document.addEventListener('visibilitychange', () => { if (document.hidden) go(); });
+    const busy = () => !$('timer').hidden || wz || store.get('cur') || typing() || !$('picker').hidden;
+    if (!busy()) go(); else document.addEventListener('visibilitychange', () => { if (document.hidden) go(); });
   });
 }
 </script>
