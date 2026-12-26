@@ -130,6 +130,17 @@ None set.
   - e2e (wizard, routine picker, accessory sets and prefill, AMRAP reps, pace banner and skip, fail, 기록 goal, InBody, offline, Excel oracle) passes in WebKit and Edge at 320/390/430 px;
   - live API checks include the routine and accessory sets;
   - Apps Script version 6 is on the same URL.
+- v1.4.1 (2026-12-27): iPhone lessons from 먼지장부.
+  - Every field is ≥ 16 px, so iOS doesn't zoom on focus.
+  - `color-scheme: dark`, so iPhone light mode can't lighten native controls.
+  - Audio: `audioSession.type = 'ambient'` (follows the silent switch, never stops the user's music), and the AudioContext is suspended when the app is left.
+  - Body padding while the rest timer shows, and the timer hides while typing.
+  - No service-worker reload during a session, while typing, or with the wizard or picker open.
+  - 44 px calendar cells and 40 px small buttons.
+  - An install hint in Safari (dismissable).
+  - 주소 accepts a whole setup link.
+  - The user chose not to keep the screen awake: they keep it on themselves. iOS Shortcuts automation was skipped for now.
+  - e2e checks font sizes, colour scheme, timer clearance, the install hint and the setup-link paste.
 - **Waiting on the user**: the Google permission grant for Calendar, triggers and external requests. `setupTriggers` was started from the editor, and the "Google에서 인증하지 않은 앱" screen is open in the Aside browser; the user clicks "운동 API(안전하지 않음) 앱으로 이동" and then allows.
 - Next:
   1. After the grant, check that the `tick` trigger exists and the "운동" calendar has events at the right times; run `pushTest`.
