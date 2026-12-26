@@ -78,7 +78,8 @@ function readAll(name) {
     const o = {};
     head.forEach((k, i) => {
       let v = r[i] === undefined ? '' : r[i];
-      if (v instanceof Date) v = Utilities.formatDate(v, tz, 'yyyy-MM-dd');   // a date typed by hand in the Sheet
+      // Sheets can turn a yyyy-mm-dd string into a date cell (seen live, and `instanceof Date` missed it)
+      if (k === 'date' && typeof v !== 'string') v = Utilities.formatDate(new Date(v), tz, 'yyyy-MM-dd');
       if (NUMBERS.includes(k)) o[k] = v === '' ? '' : Number(v);
       else if (k === 'sets') { try { o[k] = JSON.parse(v || '[]'); } catch (e) { o[k] = []; } }
       else o[k] = String(v);
