@@ -12,20 +12,22 @@ const HEAD = {
   body: ['id', 'date', 'weight', 'muscle', 'fat', 'createdAt'],
   config: ['key', 'value'],
   queue: ['n', 'title', 'detail', 'placed'],
+  routine: ['id', 'day', 'name', 'part', 'order'],
   push: ['endpoint', 'p256dh', 'auth', 'ua', 'createdAt'],
 };
-const NUMBERS = ['n', 'weight', 'muscle', 'fat', 'minutes'];
+const NUMBERS = ['n', 'weight', 'muscle', 'fat', 'minutes', 'order'];
+const PARTS = ['가슴', '등', '어깨', '팔', '하체', '복근'];
 const LIFTS = ['squat', 'bench', 'row', 'deadlift', 'ohp'];
 const APP_URL = 'https://jinchang0504-png.github.io/fitness-app/';
 
 // The app only uses POST (Content-Type: text/plain, so browsers skip the CORS preflight).
-// Body: {token, action, ...}. Actions: list, add {tab, row}, delete {tab, id}, config {values},
+// Body: {token, action, ...}. Actions: list, add {tab, row}, delete {tab, id} (tabs: sessions, body, routine), config {values},
 // calQueue {queue}, pushSubscribe {sub, ua}, pushText, pushTest.
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (!authorized(body.token)) return json({ error: 'unauthorized' });
-    if (body.action === 'list') return json({ sessions: readAll('sessions'), body: readAll('body'), config: readConfig() });
+    if (body.action === 'list') return json({ sessions: readAll('sessions'), body: readAll('body'), routine: readAll('routine'), config: readConfig() });
     if (body.action === 'pushText') return json({ text: pushText() });
 
     const lock = LockService.getScriptLock();
@@ -63,7 +65,7 @@ function json(obj) {
 }
 
 function checkTab(tab) {
-  if (tab !== 'sessions' && tab !== 'body') throw new Error('bad tab');
+  if (!['sessions', 'body', 'routine'].includes(tab)) throw new Error('bad tab');
 }
 
 // Gets a tab, creating it with a header row on first use. Every column is plain text,
@@ -134,14 +136,19 @@ const text = s => { s = String(s == null ? '' : s).slice(0, 500); return /^[=+\-
 // Validates an incoming object and turns it into a Sheet row.
 function toRow(name, o) {
   if (!o || !o.id) throw new Error('missing id');
+  // an accessory in the per-day routine (A/B/C)
+  if (name === 'routine') {
+    if (!/^[ABC]$/.test(o.day) || !String(o.name || '').trim()) throw new Error('bad routine');
+    return [text(o.id), o.day, text(String(o.name).trim().slice(0, 40)), PARTS.includes(o.part) ? o.part : '기타', num(o.order || 0, 0, 1000)];
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(o.date)) throw new Error('bad date');
   const now = new Date().toISOString();
   if (name === 'sessions') {
     if (!/^[ABC]$/.test(o.day)) throw new Error('bad day');
-    if (!Array.isArray(o.sets) || o.sets.length > 60) throw new Error('bad sets');
-    // r 0 = a set without a rep count ("최대한 많이", got = the reps typed); lift 'acc' = an accessory checked off by name
+    if (!Array.isArray(o.sets) || o.sets.length > 120) throw new Error('bad sets');
+    // r 0 = a set without a rep count ("최대한 많이", got = the reps typed); lift 'acc' = one set of an accessory, by name
     const sets = o.sets.map(x => {
-      if (x.lift === 'acc') return { lift: 'acc', name: String(x.name || '').slice(0, 40), w: 0, r: 0, done: !!x.done };
+      if (x.lift === 'acc') return { lift: 'acc', name: String(x.name || '').slice(0, 40), w: num(x.w || 0, 0, 1000), r: num(x.r || 0, 0, 100), done: !!x.done };
       const s = { lift: LIFTS.includes(x.lift) ? x.lift : bad('lift'), w: num(x.w, 0, 1000), r: num(x.r, 0, 50), done: !!x.done };
       if (x.got != null && x.got !== '') s.got = num(x.got, 0, 100);
       return s;

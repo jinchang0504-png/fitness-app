@@ -24,6 +24,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; cursor: pointer; min-height: 44px; }
 button:active { opacity: .8; }
 input, textarea { background: #0E0E10; border: 1px solid var(--line); border-radius: 12px; padding: 10px; width: 100%; min-width: 0; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
 input:focus, textarea:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
 .hero { background: linear-gradient(160deg, #241306 0%, var(--card) 55%); border-color: #3A2410; }
@@ -82,6 +84,24 @@ input:focus, textarea:focus { outline: 2px solid var(--acc); outline-offset: -1p
 .set.accs { border-top: 1px dashed var(--line); color: var(--dim); }
 .set.accs .w { font-size: 15px; font-family: inherit; font-weight: 600; }
 .set.accs.skip .w { text-decoration: line-through; }
+.accx { padding: 6px 0 4px; border-top: 1px solid var(--line); }
+.accx:first-of-type { border-top: 0; }
+.ah { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.ah button { min-height: 32px; padding: 2px 10px; }
+.accx .set input { width: 76px; flex: none; text-align: right; font-size: 18px; padding: 8px; }
+.accx .set .dim { flex: 1; text-align: center; }
+.addset { width: 100%; background: none; border-style: dashed; color: var(--dim); min-height: 38px; margin-top: 6px; }
+.lh button[data-pick-today] { color: var(--acc); border-color: var(--acc); }
+.rday { padding: 8px 0; border-top: 1px solid var(--line); } .rday:first-child { border-top: 0; }
+.rday .lh button { color: var(--acc); }
+#picker { position: fixed; inset: 0; background: #000a; z-index: 8; display: flex; align-items: flex-end; }
+#picker .sheet { width: 100%; max-height: 82vh; background: var(--card); border-radius: 22px 22px 0 0; border: 1px solid var(--line); padding: 16px 14px calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; gap: 10px; }
+.ptabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.ptabs button { flex: none; min-height: 38px; padding: 6px 14px; border-radius: 19px; }
+.ptabs button.on { background: var(--acc); color: #000; border-color: var(--acc); font-weight: 800; }
+.plist { overflow-y: auto; flex: 1; min-height: 120px; }
+.plist button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; padding: 12px 4px; }
+.plist .eq { color: var(--dim); font-size: 12px; flex: none; }
 #timer { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 78px); height: 64px; border-radius: 18px; background: var(--acc); color: #000;
   display: flex; align-items: center; padding: 0 12px 0 16px; gap: 8px; z-index: 5; }
 #timer .num { font-size: 34px; flex: 1; }
@@ -206,6 +226,7 @@ body[data-view="setup"] nav, body[data-view="sess"] nav { display: none; }
     <details><summary><span>휴식 타이머</span><span class="v num" id="setRestV"></span></summary><div class="body">
       <p class="dim" style="margin:0 0 8px">무거운 세트 기준. 가벼운 세트(제일 무거운 무게의 80% 미만)와 보조운동은 1분 30초.</p>
       <div class="row"><input id="rest" type="number" inputmode="numeric" min="60" step="15"><span class="dim" style="flex:none">초</span><button id="restSave" style="flex:none">저장</button></div></div></details>
+    <details><summary><span>보조운동 루틴</span><span class="v" id="setAccV"></span></summary><div class="body" id="setAcc"></div></details>
     <div class="it warn-t" id="setRestart"><span>기록 다시 넣고 새로 시작</span><span class="v">›</span></div>
   </div>
   <div class="gt">목표</div>
@@ -235,6 +256,15 @@ body[data-view="setup"] nav, body[data-view="sess"] nav { display: none; }
   <div class="wz" id="wz"></div>
 </section>
 
+<div id="picker" hidden role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+  <div class="sheet">
+    <div class="lh"><b id="pkTitle"></b><button id="pkClose" aria-label="닫기">✕</button></div>
+    <input id="pkQ" type="search" placeholder="검색 (예: 플라이, 컬)" autocomplete="off">
+    <div class="ptabs" id="pkTabs"></div>
+    <div class="plist" id="pkList"></div>
+    <div class="row pk-new"><input id="pkNew" placeholder="목록에 없으면 직접 입력" autocomplete="off"><button id="pkAdd" style="flex:none">추가</button></div>
+  </div>
+</div>
 <div id="timer" hidden><span class="num" id="tLeft"></span><button id="tPlus">+30초</button><button id="tStop">닫기</button></div>
 <nav>
   <button data-view="cal" class="on">달력</button>
@@ -270,27 +300,25 @@ const e1rm = (w, r) => w / (1.0278 - 0.0278 * r);
 const to5rm = (w, r) => e1rm(w, r) * (1.0278 - 0.0278 * 5);
 
 // A set is [kg, reps, label]: reps 0 means the label says what to do ("최대한 많이", …).
-// acc = accessory exercises shown under a lift, checked off without a weight.
 // Both programs reach the entered 5RM in week 4 (the Excel's PRWEEK default).
-//  매드게르만: 파워게르만's Excel (2026-12-27) exactly: its own day layout, AMRAP and back-off sets, accessories, 12 weeks.
+//  매드게르만: 파워게르만's Excel (2026-12-27) for the main lifts: its own day layout, AMRAP and back-off sets, 12 weeks.
+//  The Excel's accessories (딥스, 턱걸이, 업라이트로우) are left out on purpose: accessories are the user's own (보조운동 루틴).
 //  매드카우: the original Madcow 5x5 layout, running until it stalls.
-const ACC = { dips: { name: '딥스' }, chin: { name: '턱걸이', note: '세트 별로 못 할 때까지 3~4 세트' }, upright: { name: '업라이트로우', note: '10회 정도 반복 가능한 무게로 3~4 세트' } };
 const PROGRAMS = [
-  { name: '매드게르만', prWeek: 4, weeks: 12, note: '파워게르만 엑셀 그대로. 12주. "최대한 많이" 세트·보조운동 포함.',
+  { name: '매드게르만', prWeek: 4, weeks: 12, note: '파워게르만 엑셀 그대로. 12주. "최대한 많이" 세트 포함.',
     days: { A: ['squat', 'bench', 'row'], B: ['deadlift', 'ohp', 'squat'], C: ['squat', 'bench', 'row'] },
     sets(day, l, P, T, Tn) {
       const amrap = [P(3), 0, '최대한 많이'];
-      if (day === 'A') return { sets: [P(4), P(3), P(2), P(1), T].map(x => [x, 5]).concat(l === 'squat' ? [amrap] : []),
-        acc: l === 'bench' ? [ACC.dips] : l === 'row' ? [ACC.chin] : [] };
+      if (day === 'A') return { sets: [P(4), P(3), P(2), P(1), T].map(x => [x, 5]).concat(l === 'squat' ? [amrap] : []) };
       if (day === 'B') {
         if (l === 'deadlift') return { sets: [[P(2), 5], [P(1), 5], [T, 5], [Tn, 3]] };
-        if (l === 'ohp') return { sets: [P(3), P(2), P(1), T].map(x => [x, 5]).concat([amrap]), acc: [ACC.upright] };
+        if (l === 'ohp') return { sets: [P(3), P(2), P(1), T].map(x => [x, 5]).concat([amrap]) };
         return { sets: [[P(4), 5], [P(3), 5], [P(2), 5], amrap, [P(4), 0, '자극 위주 반복']] };   // light squat
       }
       const ramp = [P(4), P(3), P(2), P(1)].map(x => [x, 5]).concat([[Tn, 3]]);
       if (l === 'squat') return { sets: ramp.concat([[P(2), 0, '하이바 스쿼트']]) };
-      if (l === 'bench') return { sets: ramp, acc: [ACC.dips] };
-      return { sets: ramp.concat([[P(2), 0, '최대한 많이']]), acc: [ACC.chin] };
+      if (l === 'bench') return { sets: ramp };
+      return { sets: ramp.concat([[P(2), 0, '최대한 많이']]) };
     } },
   { name: '매드카우', prWeek: 4, weeks: 0, note: '원조 5x5. 4주차에 기록 도달, 멈출 때까지 계속.',
     days: { A: ['squat', 'bench', 'row'], B: ['squat', 'ohp', 'deadlift'], C: ['squat', 'bench', 'row'] },
@@ -312,8 +340,7 @@ function planSession(cfg, n, failCounts = {}) {
   const lifts = prog.days[day].map(l => {
     const f = failCounts[l] || 0, T = topAt(cfg, l, w + 1, f), Tn = topAt(cfg, l, w + 2, f);
     const P = i => plate(T * (1 - INT * i));
-    const { sets, acc = [] } = prog.sets(day, l, P, T, Tn);
-    return { lift: l, sets, acc };
+    return { lift: l, sets: prog.sets(day, l, P, T, Tn).sets };
   });
   return { n, week: w + 1, day, lifts };
 }
@@ -382,9 +409,35 @@ function projection(c, sessions) {
 // Session n of program week w on the day a lift is trained (deadlift is on B, the others on A).
 const dayIndex = (c, l) => 'ABC'.split('').findIndex(d => PROGRAMS[c.program || 0].days[d].includes(l));
 const nOf = (c, w, l) => c.start + 3 * (w - 1) + dayIndex(c, l);
-// 60-minute pace. Light sets (under 80% of that lift's top today) and accessories rest 90 s; heavy sets get `rest`.
+// Accessory library: about 110 common gym exercises in 6 parts, with equipment. Compiled from the usual
+// exercise databases (ExRx, free-exercise-db). The program's own lifts (squat, bench, deadlift, row, OHP) are left out.
+const PARTS = ['가슴', '등', '어깨', '팔', '하체', '복근'];
+const EXERCISES = Object.entries({
+  가슴: '인클라인 바벨 벤치프레스/바벨 디클라인 벤치프레스/바벨 클로즈그립 벤치프레스/바벨 덤벨 벤치프레스/덤벨 인클라인 덤벨 프레스/덤벨 덤벨 플라이/덤벨 인클라인 덤벨 플라이/덤벨 덤벨 풀오버/덤벨 체스트 프레스 머신/머신 펙덱 플라이/머신 스미스 인클라인 프레스/머신 케이블 크로스오버/케이블 케이블 플라이/케이블 로우 케이블 플라이/케이블 푸시업/맨몸 딥스/맨몸 디클라인 푸시업/맨몸',
+  등: '턱걸이/맨몸 친업/맨몸 인버티드 로우/맨몸 백 익스텐션/맨몸 랫풀다운/케이블 클로즈그립 랫풀다운/케이블 시티드 케이블 로우/케이블 스트레이트암 풀다운/케이블 원암 덤벨 로우/덤벨 체스트 서포티드 덤벨 로우/덤벨 덤벨 슈러그/덤벨 T바 로우/바벨 랙풀/바벨 굿모닝/바벨 바벨 슈러그/바벨 시티드 로우 머신/머신 하이 로우 머신/머신 어시스티드 풀업 머신/머신',
+  어깨: '덤벨 숄더 프레스/덤벨 아놀드 프레스/덤벨 사이드 레터럴 레이즈/덤벨 프론트 레이즈/덤벨 벤트오버 레터럴 레이즈/덤벨 업라이트 로우/바벨 비하인드 넥 프레스/바벨 랜드마인 프레스/바벨 숄더 프레스 머신/머신 리어 델트 플라이 머신/머신 레터럴 레이즈 머신/머신 케이블 레터럴 레이즈/케이블 페이스풀/케이블 케이블 리어 델트 플라이/케이블 파이크 푸시업/맨몸',
+  팔: '바벨 컬/바벨 EZ바 컬/바벨 프리처 컬/바벨 스컬크러셔/바벨 리스트 컬/바벨 리버스 컬/바벨 덤벨 컬/덤벨 해머 컬/덤벨 인클라인 덤벨 컬/덤벨 컨센트레이션 컬/덤벨 오버헤드 덤벨 익스텐션/덤벨 덤벨 킥백/덤벨 케이블 컬/케이블 트라이셉스 푸시다운/케이블 로프 푸시다운/케이블 오버헤드 케이블 익스텐션/케이블 암컬 머신/머신 트라이셉스 익스텐션 머신/머신 벤치 딥스/맨몸 친업 (이두)/맨몸',
+  하체: '프론트 스쿼트/바벨 루마니안 데드리프트/바벨 스티프 레그 데드리프트/바벨 바벨 런지/바벨 힙 쓰러스트/바벨 불가리안 스플릿 스쿼트/덤벨 덤벨 런지/덤벨 고블릿 스쿼트/덤벨 덤벨 루마니안 데드리프트/덤벨 스텝업/덤벨 레그프레스/머신 핵 스쿼트/머신 스미스 스쿼트/머신 레그 익스텐션/머신 라잉 레그컬/머신 시티드 레그컬/머신 힙 어브덕션/머신 힙 어덕션/머신 스탠딩 카프 레이즈/머신 시티드 카프 레이즈/머신 케이블 킥백/케이블 글루트 브릿지/맨몸 노르딕 컬/맨몸',
+  복근: '크런치/맨몸 레그 레이즈/맨몸 행잉 레그 레이즈/맨몸 행잉 니 레이즈/맨몸 플랭크/맨몸 사이드 플랭크/맨몸 러시안 트위스트/맨몸 바이시클 크런치/맨몸 데드버그/맨몸 마운틴 클라이머/맨몸 디클라인 싯업/맨몸 앱 롤아웃/기타 케이블 크런치/케이블 우드찹/케이블 팔로프 프레스/케이블 복근 크런치 머신/머신',
+}).flatMap(([part, list]) => list.split(' ').reduce((acc, tok) => {
+  // "인클라인 바벨 벤치프레스/바벨 디클라인 …": a name runs until a token "x/eq"; the part after / is the equipment
+  const cur = acc.at(-1);
+  if (cur && !cur.eq) { cur.name += ' ' + tok; } else acc.push({ name: tok, part });
+  const last = acc.at(-1);
+  if (last.name.includes('/')) { const [nm, eq] = last.name.split('/'); last.name = nm; last.eq = eq; }
+  return acc;
+}, []));
+// The sets done last time for an accessory (by name), newest session first; empty rows when never done.
+function lastSets(sessions, name) {
+  const s = sessions.filter(x => (x.sets || []).some(y => y.lift === 'acc' && y.name === name && (y.w > 0 || y.r > 0)))
+    .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.n - a.n)[0];
+  return s ? s.sets.filter(y => y.lift === 'acc' && y.name === name && (y.w > 0 || y.r > 0)).map(y => ({ w: y.w || '', r: y.r || '', done: false }))
+    : [0, 1, 2].map(() => ({ w: '', r: '', done: false }));
+}
+// 60-minute pace. Light sets (under 80% of that lift's top today) and accessory sets rest 90 s; heavy sets get `rest`.
+// Every set takes about 40 s.
 const restFor = (x, rest) => x.acc || x.w < 0.8 * x.top ? 90 : rest;
-const paceEstimate = (items, rest) => items.reduce((s, x) => s + (x.acc ? 300 : 40 + restFor(x, rest)), 0);
+const paceEstimate = (items, rest) => items.reduce((s, x) => s + 40 + restFor(x, rest), 0);
 // The heavy rest that brings the session back under the budget, in 15 s steps, never below 120 s.
 function fitRest(elapsed, items, rest, budget = 3600) {
   const heavy = items.filter(x => !x.acc && x.w >= 0.8 * x.top).length, over = elapsed + paceEstimate(items, rest) - budget;
@@ -409,7 +462,7 @@ function selfTest() {
   eq(kg(2, 'row'), [47.5, 57.5, 70, 80, 95, 70], 'excel week 1 friday row (triple, AMRAP)');
   eq(kg(35, 'bench'), [62.5, 77.5, 92.5, 107.5, 125], 'excel week 12 friday bench');
   eq(lift(2, 'squat').sets.map(s => s[1] || s[2]), [5, 5, 5, 5, 3, '하이바 스쿼트'], 'friday squat reps');
-  eq(lift(0, 'row').acc.map(a => a.name), ['턱걸이'], 'monday row accessory');
+  eq(planSession(xl, 0).lifts.some(x => x.acc), false, 'no built-in accessories');
   eq(planSession(xl, 1).lifts.map(x => x.lift), ['deadlift', 'ohp', 'squat'], 'wednesday order');
   eq(kg(9, 'squat').at(4), 160, 'week 4 top = entered 5RM');
   eq(planSession({ ...xl, start: 4 }, 4).day, 'A', 'a restarted plan starts at A');
@@ -458,19 +511,29 @@ function selfTest() {
   eq([nOf(pc, 8, 'squat'), nOf(pc, 7, 'deadlift')], [21, 19], 'session of a week');
   // pace
   const it = [{ w: 50, top: 100 }, { w: 100, top: 100 }, { acc: true }];
-  eq(paceEstimate(it, 180), 40 + 90 + 40 + 180 + 300, 'pace estimate');
+  eq(paceEstimate(it, 180), 40 + 90 + 40 + 180 + 40 + 90, 'pace estimate (accessory set = 40 + 90)');
   eq(fitRest(0, it, 180, 3600), 180, 'fits: rest unchanged');
   eq(fitRest(3200, it, 180, 3600), 120, 'over: heavy rest floored at 120');
-  eq(fitRest(2960, it, 180, 3600), 165, 'over by 10 s: 170 s, down to the 15 s step');
+  eq(fitRest(3130, it, 180, 3600), 165, 'over by 10 s: 170 s, down to the 15 s step');
+  // accessory library and last values
+  eq(PARTS.every(pt => EXERCISES.filter(x => x.part === pt).length >= 15), true, 'every part has 15+ exercises');
+  eq(EXERCISES.length >= 100, true, 'library size ' + EXERCISES.length);
+  eq(EXERCISES.every(x => x.name && PARTS.includes(x.part) && ['바벨', '덤벨', '머신', '케이블', '맨몸', '기타'].includes(x.eq)), true, 'every entry has a part and equipment');
+  eq(new Set(EXERCISES.map(x => x.name)).size, EXERCISES.length, 'no duplicate names');
+  eq(EXERCISES.find(x => x.name === '인클라인 바벨 벤치프레스'), { name: '인클라인 바벨 벤치프레스', part: '가슴', eq: '바벨' }, 'multi-word names parse');
+  const hist = [{ n: 0, date: '2026-12-28', sets: [{ lift: 'acc', name: '케이블 플라이', w: 15, r: 12, done: true }, { lift: 'acc', name: '케이블 플라이', w: 15, r: 10, done: true }] },
+    { n: 3, date: '2027-01-04', sets: [{ lift: 'acc', name: '케이블 플라이', w: 17.5, r: 12, done: true }] }];
+  eq(lastSets(hist, '케이블 플라이'), [{ w: 17.5, r: 12, done: false }], 'last values come from the newest session');
+  eq(lastSets(hist, '페이스풀').length, 3, 'never done: three empty sets');
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 // Public half of this app's own VAPID key pair; the private half lives only in Apps Script's Script Properties.
 const VAPID_PUBLIC = 'BFwkN2lD3jDrss0gmNRMvw5xz8t5Og0beePCEsfPXn7BO99rFD0rGiO2TUJh5Wjyt_cQylV6_ZJgepouvOuxM6E';
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
-  for (const k of ['sessions', 'body']) if (!Array.isArray(d[k])) d[k] = [];
+  for (const k of ['sessions', 'body', 'routine']) if (!Array.isArray(d[k])) d[k] = [];
   if (!d.config || typeof d.config !== 'object') d.config = {};
   return d;
 }
@@ -479,6 +542,7 @@ let data = normalize(store.get('cache'));
 const cfg = () => { const c = { start: 0, rest: 180, program: 0, days: DEFAULT_DAYS, oldMuscle: 47, ...data.config }; c.startDate = numToDate(c.startDate); return c; };
 const timeOf = (c, d) => c['t' + d] >= 0 ? c['t' + d] : 1140;   // default 19:00
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const routineOf = day => data.routine.filter(x => x.day === day).sort((a, b) => a.order - b.order);
 const hasPlan = () => Object.keys(LIFTS).every(l => cfg()['rm:' + l] > 0);
 
 // Errors marked `network` mean "try again later" (no signal, timeout, a Google error page instead of JSON).
@@ -594,10 +658,11 @@ function renderCal() {
   const big = p => p.lifts.map(({ lift, sets }) => {
     const top = sets.reduce((a, s) => s[0] > a[0] ? s : a);
     return `<div class="lift-line"><span>${LIFTS[lift]}</span><span class="w num">${top[0]}<small>kg × ${top[1] || top[2]}</small></span></div>`;
-  }).join('') + (p.lifts.some(x => x.acc.length || x.sets.some(s => !s[1])) ? `<div class="dim" style="margin-top:6px">+ ${[...p.lifts.flatMap(x => x.sets.filter(s => s[2] === '최대한 많이').map(() => SHORT[x.lift] + ' 최대한 많이')), ...new Set(p.lifts.flatMap(x => x.acc.map(a => a.name)))].join(' · ')}</div>` : '');
+  }).join('') + ((extra => extra.length ? `<div class="dim" style="margin-top:6px">+ ${extra.join(' · ')}</div>` : '')(
+    [...p.lifts.flatMap(x => x.sets.filter(s => s[2] === '최대한 많이').map(() => SHORT[x.lift] + ' 최대한 많이')), ...routineOf(p.day).map(x => x.name)]));
   const head = `<span class="dim">${isToday ? '오늘' : `${md(calSel)} ${WD[dow(calSel)]}`}</span>`;
   let body = done.map(s => {
-    const sets = s.sets || [], ok = sets.filter(x => x.done).length;
+    const sets = (s.sets || []).filter(x => x.lift !== 'acc'), ok = sets.filter(x => x.done).length;
     return `<div style="margin-bottom:8px"><span class="tag ok">완료</span><span class="dim">${s.day} ${DAYS[s.day]?.name || ''} · ${ok}/${sets.length}세트${s.minutes ? ` · ${s.minutes}분` : ''}</span>${s.failed ? `<span class="chip f">실패 ${s.failed.split(',').map(l => SHORT[l] || l).join('·')}</span>` : ''}${s.note ? `<div class="dim" style="margin-top:4px">${esc(s.note)}</div>` : ''}</div>`;
   }).join('');
   if (!hasPlan()) body = `<p>아직 계획이 없어.</p><button class="go" data-setup>${BAR('#000')} 시작하기</button>`;
@@ -628,18 +693,21 @@ $('calNext').onclick = () => moveMonth(1);
 function current() {
   const c = cfg(), n = nextN(data.sessions, c.start);
   let cur = store.get('cur');
+  const plan = planSession(c, n, failCounts(data.sessions, c.start));
   if (!cur || cur.n !== n || cur.start !== c.start) cur = { n, start: c.start, done: {}, failed: {}, got: {}, skip: false, note: '' };
   cur.got ||= {};
-  return { plan: planSession(c, n, failCounts(data.sessions, c.start)), cur };
+  // accessories: the day's routine, each prefilled from last time; kept in cur once the session is touched
+  cur.acc ||= routineOf(plan.day).map(x => ({ name: x.name, sets: lastSets(data.sessions, x.name) }));
+  return { plan, cur };
 }
-// Remaining work for the pace estimate: [{w, top}] per set left, {acc} per accessory left.
+// Remaining work for the pace estimate: [{w, top}] per main set left, {acc} per accessory set left.
 function remaining(plan, cur) {
   const out = [];
-  for (const { lift, sets, acc } of plan.lifts) {
+  for (const { lift, sets } of plan.lifts) {
     const top = Math.max(...sets.map(s => s[0]));
     sets.forEach(([w], i) => { if (!cur.done[lift + i]) out.push({ w, top }); });
-    if (!cur.skip) acc.forEach(a => { if (!cur.done['acc:' + a.name]) out.push({ acc: true }); });
   }
+  if (!cur.skip) cur.acc.forEach(a => a.sets.forEach(x => { if (!x.done) out.push({ acc: true }); }));
   return out;
 }
 let effRest = 180;
@@ -647,9 +715,9 @@ function renderSess() {
   if (!hasPlan()) return;
   const { plan, cur } = current(), c = cfg();
   $('sessTitle').textContent = dayLabel(plan);
-  const accs = [...new Set(plan.lifts.flatMap(x => x.acc.map(a => a.name)))];
-  const total = plan.lifts.reduce((a, x) => a + x.sets.length, 0) + (cur.skip ? 0 : accs.length);
-  const doneN = Object.keys(cur.done).filter(k => cur.done[k] && (!k.startsWith('acc:') || !cur.skip)).length;
+  const accSets = cur.skip ? [] : cur.acc.flatMap(a => a.sets);
+  const total = plan.lifts.reduce((a, x) => a + x.sets.length, 0) + accSets.length;
+  const doneN = plan.lifts.reduce((a, { lift, sets }) => a + sets.filter((_, i) => cur.done[lift + i]).length, 0) + accSets.filter(x => x.done).length;
   $('sessCount').textContent = `${doneN}/${total}`;
   $('progBar').style.width = (total ? doneN / total * 100 : 0) + '%';
   // pace
@@ -667,28 +735,45 @@ function renderSess() {
       + (!cur.skip && left.some(x => x.acc) ? ` 보조운동 빼면 <b>${Math.round(withSkip / 60)}분</b>.<button data-skip>보조운동 빼기</button>` : '') + '</div>';
   }
   $('paceWarn').innerHTML = warn;
-  $('sess').innerHTML = plan.lifts.map(({ lift, sets, acc }) => `
+  $('sess').innerHTML = plan.lifts.map(({ lift, sets }) => `
     <div class="card lift${cur.failed[lift] ? ' failed' : ''}">
       <div class="lh"><b>${LIFTS[lift]}</b><button data-fail="${lift}">${cur.failed[lift] ? '실패 표시됨' : '실패'}</button></div>
       ${sets.map(([w, r, label], i) => `<div class="set${cur.done[lift + i] ? ' done' : ''}"><span class="i">${i + 1}</span><span class="w num">${w}<small> kg × </small>${r ? `<small>${r}</small>` : `<span class="lbl">${label}</span>`}</span>`
         + (label === '최대한 많이' ? `<input class="reps num" data-got="${lift + i}" type="number" inputmode="numeric" min="0" max="100" placeholder="회" value="${cur.got[lift + i] || ''}" aria-label="${LIFTS[lift]} 최대한 많이 횟수">`
           : `<button class="chk" data-set="${lift + i}" aria-label="${LIFTS[lift]} ${i + 1}세트 완료">✓</button>`) + '</div>').join('')}
-      ${acc.map(a => `<div class="set accs${cur.skip ? ' skip' : ''}${cur.done['acc:' + a.name] ? ' done' : ''}"><span class="i">+</span><span class="w">${a.name}${a.note ? `<br><span class="dim">${a.note}</span>` : ''}</span>${cur.skip ? '' : `<button class="chk" data-set="acc:${a.name}" aria-label="${a.name} 완료">✓</button>`}</div>`).join('')}
-    </div>`).join('');
+    </div>`).join('') + `<div class="card" id="accCard"><div class="lh"><b>보조운동</b>${cur.skip ? '' : '<button data-pick-today>+ 보조운동</button>'}</div>`
+    + (cur.skip ? '<p class="dim">오늘은 보조운동 뺐어.</p>' : cur.acc.length ? cur.acc.map((a, ei) => `<div class="accx"><div class="ah"><span>${esc(a.name)}</span><button data-acc-del="${ei}" aria-label="${esc(a.name)} 오늘 빼기">✕</button></div>`
+      + a.sets.map((x, j) => `<div class="set${x.done ? ' done' : ''}"><span class="i">${j + 1}</span><input class="num" data-aw="${ei}:${j}" type="number" inputmode="decimal" step="0.5" placeholder="kg" value="${x.w}" aria-label="${esc(a.name)} ${j + 1}세트 무게"><span class="dim">×</span><input class="num" data-ar="${ei}:${j}" type="number" inputmode="numeric" placeholder="회" value="${x.r}" aria-label="${esc(a.name)} ${j + 1}세트 횟수"><button class="chk" data-acc-chk="${ei}:${j}" aria-label="${esc(a.name)} ${j + 1}세트 완료">✓</button></div>`).join('')
+      + `<button class="addset" data-acc-add="${ei}">+ 세트</button></div>`).join('')
+      : '<p class="dim">설정 → 보조운동 루틴에서 날마다 정해두거나, 위 버튼으로 오늘만 추가해.</p>') + '</div>';
   if (document.activeElement !== $('note')) $('note').value = cur.note;
 }
 const setOf = (plan, key) => { for (const { lift, sets } of plan.lifts) for (let i = 0; i < sets.length; i++) if (lift + i === key) return { w: sets[i][0], top: Math.max(...sets.map(s => s[0])) }; return { acc: true }; };
+const ij = v => v.split(':').map(Number);
 $('sess').addEventListener('click', e => {
   const { plan, cur } = current();
-  const s = e.target.closest('[data-set]'), f = e.target.closest('[data-fail]');
+  const s = e.target.closest('[data-set]'), f = e.target.closest('[data-fail]'), c = e.target.closest('[data-acc-chk]');
+  const add = e.target.closest('[data-acc-add]'), del = e.target.closest('[data-acc-del]'), pick = e.target.closest('[data-pick-today]');
   if (s) { const k = s.dataset.set; cur.done[k] = !cur.done[k]; if (cur.done[k]) startTimer(restFor(setOf(plan, k), effRest)); }
   else if (f) { const l = f.dataset.fail; cur.failed[l] = !cur.failed[l]; if (cur.failed[l]) toast(`${LIFTS[l]}: 다음부터 10% 낮춰서 다시 올라가`); }
+  else if (c) { const [i, j] = ij(c.dataset.accChk), x = cur.acc[i].sets[j]; x.done = !x.done; if (x.done) startTimer(90); }
+  else if (add) { const a = cur.acc[Number(add.dataset.accAdd)], last = a.sets.at(-1) || { w: '', r: '' }; a.sets.push({ w: last.w, r: last.r, done: false }); }
+  else if (del) { cur.acc.splice(Number(del.dataset.accDel), 1); }
+  else if (pick) {
+    return openPicker('오늘만 추가', ex => { const { cur } = current(); cur.acc.push({ name: ex.name, sets: lastSets(data.sessions, ex.name) }); store.set('cur', cur); renderSess(); });
+  }
   else return;
   store.set('cur', cur); renderSess();
 });
 $('sess').addEventListener('change', e => {
-  const g = e.target.closest('[data-got]'); if (!g) return;
-  const { plan, cur } = current(), v = Math.max(0, Math.min(100, Math.round(Number(g.value) || 0)));
+  const g = e.target.closest('[data-got]'), aw = e.target.closest('[data-aw]'), ar = e.target.closest('[data-ar]');
+  const { plan, cur } = current();
+  if (aw || ar) {
+    const [i, j] = ij((aw || ar).dataset.aw || (aw || ar).dataset.ar), v = (aw || ar).value === '' ? '' : Math.max(0, Number((aw || ar).value) || 0);
+    cur.acc[i].sets[j][aw ? 'w' : 'r'] = v; store.set('cur', cur); return;   // no re-render: keep the keyboard on the next box
+  }
+  if (!g) return;
+  const v = Math.max(0, Math.min(100, Math.round(Number(g.value) || 0)));
   cur.got[g.dataset.got] = v; cur.done[g.dataset.got] = v > 0;
   store.set('cur', cur); renderSess(); if (v > 0) startTimer(restFor(setOf(plan, g.dataset.got), effRest));
 });
@@ -698,7 +783,7 @@ $('finish').onclick = () => {
   const { plan, cur } = current();
   const sets = plan.lifts.flatMap(({ lift, sets }) => sets.map(([w, r], i) => ({ lift, w, r, ...(cur.got[lift + i] ? { got: cur.got[lift + i] } : {}), done: !!cur.done[lift + i] || cur.got[lift + i] > 0 })));   // reps typed = done
   if (!sets.some(x => x.done) && !confirm('체크한 세트가 없어. 그래도 완료할까?')) return;
-  const accs = cur.skip ? [] : [...new Set(plan.lifts.flatMap(x => x.acc.map(a => a.name)))].map(name => ({ lift: 'acc', name, w: 0, r: 0, done: !!cur.done['acc:' + name] }));
+  const accs = cur.skip ? [] : cur.acc.flatMap(a => a.sets.filter(x => x.done || x.w !== '' || x.r !== '').map(x => ({ lift: 'acc', name: a.name, w: Number(x.w) || 0, r: Number(x.r) || 0, done: !!x.done })));
   const failed = Object.keys(cur.failed).filter(l => cur.failed[l]).join(',');
   const minutes = cur.startedAt ? Math.max(1, Math.round((Date.now() - cur.startedAt) / 60000)) : '';
   addRow('sessions', { id: uuid(), date: todayStr(), n: plan.n, day: plan.day, sets: sets.concat(accs), failed, note: cur.note.trim(), minutes });
@@ -706,7 +791,7 @@ $('finish').onclick = () => {
   toast(minutes ? `세션 저장! ${minutes}분 · 수고했어` : '세션 저장! 수고했어');
 };
 $('sessBack').onclick = () => show('cal');
-setInterval(() => { if (document.body.dataset.view === 'sess' && document.activeElement?.dataset?.got === undefined) renderSess(); }, 15000);
+setInterval(() => { if (document.body.dataset.view === 'sess' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') renderSess(); }, 15000);
 
 // Rest timer: counts from an end time, so it is right after the phone sleeps or the app is in the background.
 let tEnd = 0, tTick, beeped = false;
@@ -774,11 +859,14 @@ function renderLog() {
   }
   const ss = data.sessions.slice().sort((a, b) => b.n - a.n || (a.date < b.date ? 1 : -1)).slice(0, 20);
   $('sessList').innerHTML = ss.map(s => {
-    const sets = s.sets || [], ok = sets.filter(x => x.done).length;
+    const sets = s.sets || [], ok = sets.filter(x => x.done && x.lift !== 'acc').length, mainN = sets.filter(x => x.lift !== 'acc').length;
     const tops = Object.keys(LIFTS).map(l => { const d = sets.filter(x => x.lift === l && x.done && x.r > 0); if (!d.length) return ''; const t = d.reduce((a, x) => x.w > a.w ? x : a); return `${SHORT[l]} <span class="num">${t.w}×${t.r}</span>`; }).filter(Boolean).join(' · ');
     const amraps = sets.filter(x => x.got > 0).map(x => `${SHORT[x.lift]} ${x.w} × <span class="num">${x.got}</span>`).join(' · ');
-    return `<div class="hist"><div><div class="t"><b>${md(s.date)} ${WD[dow(s.date)]} · ${s.day} ${DAYS[s.day]?.name || ''}</b>${s.failed ? `<span class="chip f">실패 ${s.failed.split(',').map(l => SHORT[l] || l).join('·')}</span>` : `<span class="chip ok">${ok}/${sets.length}</span>`}</div>
-      ${tops ? `<div class="l">${tops}</div>` : ''}${amraps ? `<div class="l">최대한 많이: ${amraps}</div>` : ''}${s.minutes ? `<div class="l">${s.minutes}분</div>` : ''}${s.note ? `<div class="l">"${esc(s.note)}"</div>` : ''}</div>
+    const accNames = [...new Set(sets.filter(x => x.lift === 'acc' && x.done).map(x => x.name))];
+    const accLine = accNames.map(nm => { const d = sets.filter(x => x.lift === 'acc' && x.done && x.name === nm), t = d.reduce((a, x) => x.w > a.w ? x : a, d[0]);
+      return `${esc(nm)} <span class="num">${t.w ? `${t.w}×${t.r}` : `${t.r}회`}</span> ×${d.length}`; }).join(' · ');
+    return `<div class="hist"><div><div class="t"><b>${md(s.date)} ${WD[dow(s.date)]} · ${s.day} ${DAYS[s.day]?.name || ''}</b>${s.failed ? `<span class="chip f">실패 ${s.failed.split(',').map(l => SHORT[l] || l).join('·')}</span>` : `<span class="chip ok">${ok}/${mainN}</span>`}</div>
+      ${tops ? `<div class="l">${tops}</div>` : ''}${amraps ? `<div class="l">최대한 많이: ${amraps}</div>` : ''}${accLine ? `<div class="l">+ ${accLine}</div>` : ''}${s.minutes ? `<div class="l">${s.minutes}분</div>` : ''}${s.note ? `<div class="l">"${esc(s.note)}"</div>` : ''}</div>
       <button data-del-sess="${esc(s.id)}" aria-label="삭제">✕</button></div>`;
   }).join('') || '<p class="dim">아직 없어.</p>';
   const ib = data.body.filter(b => b.muscle > 0).sort((a, b) => a.date < b.date ? 1 : -1);
@@ -797,6 +885,28 @@ document.addEventListener('click', e => {
   if (b && confirm('이 인바디 기록을 지울까?')) delRow('body', b.dataset.delBody);
   if (s && confirm('이 세션을 지울까? 계획이 한 세션 뒤로 돌아가.')) delRow('sessions', s.dataset.delSess);
 });
+
+// ---------- 보조운동 고르기 (bottom sheet) ----------
+// Part tabs + search over EXERCISES; "내 운동" lists names the user typed before (from the routine and history).
+let pk = null;
+const customs = () => [...new Set([...data.routine.map(x => x.name), ...data.sessions.flatMap(s => (s.sets || []).filter(y => y.lift === 'acc').map(y => y.name))])]
+  .filter(nm => !EXERCISES.some(x => x.name === nm)).map(nm => ({ name: nm, part: data.routine.find(x => x.name === nm)?.part || '내 운동', eq: '직접' }));
+function openPicker(title, onPick) { pk = { tab: PARTS[0], onPick }; $('pkTitle').textContent = title; $('pkQ').value = ''; $('pkNew').value = ''; $('picker').hidden = false; renderPicker(); }
+function renderPicker() {
+  const q = $('pkQ').value.trim(), mine = customs(), tabs = PARTS.concat(mine.length ? ['내 운동'] : []);
+  $('pkTabs').innerHTML = tabs.map(t => `<button data-ptab="${t}" class="${!q && t === pk.tab ? 'on' : ''}">${t}</button>`).join('');
+  const pool = EXERCISES.concat(mine.map(x => ({ ...x, part: '내 운동' })));
+  const list = q ? pool.filter(x => x.name.replace(/\s/g, '').includes(q.replace(/\s/g, ''))) : pool.filter(x => x.part === pk.tab);
+  $('pkList').innerHTML = list.map((x, i) => `<button data-pick="${i}"><span>${esc(x.name)}</span><span class="eq">${q ? x.part + ' · ' : ''}${x.eq}</span></button>`).join('') || '<p class="dim">없어. 아래에 직접 입력해.</p>';
+  pk.list = list;
+}
+$('pkQ').oninput = renderPicker;
+$('pkTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) { pk.tab = b.dataset.ptab; $('pkQ').value = ''; renderPicker(); } };
+const pickDone = ex => { const f = pk.onPick; $('picker').hidden = true; pk = null; f(ex); };
+$('pkList').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { const x = pk.list[Number(b.dataset.pick)]; pickDone({ name: x.name, part: x.part === '내 운동' ? (data.routine.find(r => r.name === x.name)?.part || PARTS[0]) : x.part }); } };
+$('pkAdd').onclick = () => { const nm = $('pkNew').value.trim().slice(0, 40); if (!nm) return toast('운동 이름을 넣어줘'); pickDone({ name: nm, part: PARTS.includes(pk.tab) ? pk.tab : PARTS[0] }); };
+$('pkClose').onclick = () => { $('picker').hidden = true; pk = null; };
+$('picker').onclick = e => { if (e.target === $('picker')) $('pkClose').onclick(); };
 
 // ---------- 처음 설정 (wizard) ----------
 // Also opened from 설정 "기록 다시 넣고 새로 시작". Nothing is saved until the last step.
@@ -886,6 +996,10 @@ function renderSettings() {
     <div class="times">${[1, 2, 3, 4, 5, 6, 0].filter(d => daysPick >> d & 1).map(d => `<label>${WD[d]}<input type="time" data-stime="${d}" value="${hhmm(timeOf(c, d))}"></label>`).join('')}</div>
     <p class="dim">바꾸면 남은 일정이 새 요일·시간으로 다시 짜여. 진행은 그대로야.</p>`;
   $('setRestV').textContent = mmss(c.rest); $('rest').value = c.rest;
+  $('setAccV').textContent = data.routine.length ? `${data.routine.length}개` : '없음';
+  $('setAcc').innerHTML = 'ABC'.split('').map(day => `<div class="rday"><div class="lh"><b>${day} · ${DAYS[day].name}</b><button data-radd="${day}">+ 추가</button></div>`
+    + (routineOf(day).map(x => `<div class="ib"><span>${esc(x.name)} <span class="dim">${esc(x.part)}</span></span><button data-rdel="${esc(x.id)}" aria-label="${esc(x.name)} 빼기">✕</button></div>`).join('') || '<p class="dim" style="margin:4px 0">없음</p>') + '</div>').join('')
+    + '<p class="dim">여기 넣은 운동은 그 날마다 자동으로 나와. 운동 중에 오늘만 추가할 수도 있어.</p>';
   $('setOldV').textContent = BIG3.map(l => c['old:' + l] || OLD_DEFAULT[l]).join(' · ');
   for (const l of BIG3) $('old-' + l).value = c['old:' + l] || OLD_DEFAULT[l];
   $('old-muscle').value = c.oldMuscle;
@@ -906,6 +1020,11 @@ $('setDays').addEventListener('change', e => {
   const [h, m] = t.value.split(':').map(Number); setCfg({ ['t' + t.dataset.stime]: h * 60 + m }); toast(`${WD[t.dataset.stime]}요일 ${t.value} 저장`);
 });
 $('setProg').onclick = () => show('cal');
+$('setAcc').addEventListener('click', e => {
+  const a = e.target.closest('[data-radd]'), d = e.target.closest('[data-rdel]');
+  if (a) { const day = a.dataset.radd; openPicker(`${day} · ${DAYS[day].name}에 추가`, ex => { addRow('routine', { id: uuid(), day, name: ex.name, part: ex.part, order: routineOf(day).length }); toast(`${day}에 ${ex.name} 추가`); }); }
+  if (d) delRow('routine', d.dataset.rdel);
+});
 $('setRestart').onclick = () => { if (!hasPlan() || confirm('기록을 다시 넣고 1주차부터 새로 시작할까? 지난 기록은 남아.')) openSetup(); };
 $('restSave').onclick = () => { const v = Number($('rest').value); if (!(v >= 60 && v <= 600)) return toast('60~600초'); setCfg({ rest: v }); toast('저장'); };
 $('oldSave').onclick = () => {
