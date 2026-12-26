@@ -57,16 +57,42 @@ None set.
   - Changing training days re-plans the rest without resetting progress. "계획 새로 시작" restarts at week 1 with the chosen program, 5RMs and start date.
   - Config keys `program`, `days` (weekday bitmask, bit = getDay()) and `startDate` (yyyymmdd) are whitelisted in Code.gs (version 3 of the deployment).
 - A failed lift drops that lift's line 10% for the rest of the plan (counted from failed sessions since the plan started).
-- The design is plain on purpose; a look or character comes later if the user asks.
+- v1.3.0 decisions (2026-12-27): the user asked what makes this app different from store apps and picked one feature per angle.
+  - Look: black + orange (#FF6B00) gym style, approved from mockups.
+    - A first-run wizard (program → 5RM + old records → days and per-day time + start date → projection).
+    - 설정 is a list with inline expanding rows.
+  - No daily weigh-ins (the user doesn't want them). Body numbers come from InBody entries only.
+  - Goal "490 복귀":
+    - The old 1RMs are squat 170 / bench 130 / deadlift 190 (config `old:*`), and the old muscle is 47 (`oldMuscle`).
+    - `projection()` finds the first plan week whose top ×5 (Brzycki) reaches each old record and the total, then turns weeks into dates with `schedule()`.
+    - "Now" is the best done-set e1RM, AMRAP reps included (capped at 12). Fails push the dates back.
+    - 매드카우 looks 12 weeks ahead.
+  - "최대한 많이" sets take typed reps (`got`).
+  - 60-minute pace (the user hates sessions over an hour):
+    - Light sets (< 80 % of that lift's top) and accessory sets rest 90 s.
+    - Heavy rest is shortened (≥ 120 s) when the estimate passes 60 min.
+    - A banner offers "보조운동 빼기".
+    - The session's `minutes` are saved.
+  - Calendar + push:
+    - The app sends the next 12 sessions (`calQueue`).
+    - Apps Script `tick` (15-minute trigger, `setupTriggers`) places them on training days at the per-day times `t0..t6` in a calendar of its own named "운동", with a 30-minute reminder. It re-places daily, so missed days move even if the app isn't opened, and labels a slid session "밀린 운동".
+    - It pushes about 45 minutes before today's session. VAPID is this app's own pair: the public key is in index.html, the private one in Script Properties and `fitness-tests\vapid.json`. The text comes from the `pushText` action.
+  - The coach weekly review is a Roadie schedule (Fri 22:00, john-paul-jones) reading the Sheet through `fitness-tests\coach_data.py`.
+- v1.4.0 (2026-12-27): accessories are the user's own.
+  - The Excel's 딥스/턱걸이/업라이트로우 were removed at the user's request.
+  - A per-day routine (`routine` tab: day, name, part, order) is set in 설정 → 보조운동 루틴. "+ 보조운동" in a session adds a today-only one.
+  - The picker: a bottom sheet with 6 part tabs (가슴·등·어깨·팔·하체·복근), search, and "직접 입력". Custom names show under "내 운동". The `EXERCISES` library has 109 entries with equipment.
+  - Each accessory set is logged as weight × reps (`{lift:'acc', name, w, r, done}`), prefilled from the last session with that name (`lastSets`).
 
 ## Files
 - `index.html`: the whole app.
-  - Pure logic (`planSession`, `schedule`, `failCounts`, `liftWeeks`, `avg7`) sits near the top.
+  - Pure logic (`planSession`, `topAt`, `schedule`, `failCounts`, `programWeeks`, `projection`, `paceEstimate`, `fitRest`, `lastSets`, `EXERCISES`) sits near the top.
   - The self-check runs at `index.html?test` and sets the tab title to TEST OK.
 - `sw.js`, `manifest.webmanifest`, icons.
 - `Code.gs`: the Apps Script backend (`@OnlyCurrentDoc`, so it can only touch its own Sheet).
-  - Sheet tabs: `sessions`, `body`, `config`.
-  - Actions: `list`, `add`, `delete`, `config`.
+  - Sheet tabs: `sessions` (+ `minutes`), `body`, `config`, `routine`, `queue`, `push`.
+  - Actions: `list`, `add`, `delete` (sessions/body/routine), `config`, `calQueue`, `pushSubscribe`, `pushText`, `pushTest`.
+  - Time trigger: `tick` every 15 minutes (`setupTriggers`, run once from the editor).
 
 - The end-to-end test lives outside the repo at `C:\Users\jinch\fitness-tests\e2e.py`. It runs against a mocked API in WebKit and Edge at 320, 390 and 430 px.
 
@@ -82,7 +108,7 @@ None set.
   - deleting a session.
 - Published (user approved, 2026-12-27): public repo https://github.com/jinchang0504-png/fitness-app, live at https://jinchang0504-png.github.io/fitness-app/. The live `?test` self-check shows TEST OK. Commits use the GitHub noreply email (repo-local git config). To update: commit and push to `main`.
 - Google side done (2026-12-27). Claude drove it in the user's Aside browser; the user clicked the permission grant.
-  - The Sheet is "운동" with an Apps Script project "운동 API". It's deployed as a web app (run as me, access: anyone) under the deployment now at version 4 ("운동 v4 엑셀 세트·보조운동"). Its description has changed with each version; the URL never did.
+  - The Sheet is "운동" with an Apps Script project "운동 API". It's deployed as a web app (run as me, access: anyone) under the deployment now at version 6 ("운동 v6 보조운동 루틴"). Its description has changed with each version; the URL never did.
   - The URL, token and setup link are not in the repo. They're in `C:\Users\jinch\fitness-tests\` (url.txt, token.txt, setup-link.txt, setup-qr.png), which is outside OneDrive and git. The token is also in Apps Script > Project Settings > Script properties.
   - To change Code.gs:
     1. Paste the new code into the editor and save.
@@ -99,7 +125,15 @@ None set.
   - Found during the live checks: Sheets turned the yyyy-mm-dd text into a date cell. Since version 2, readAll formats a non-string `date` back to yyyy-mm-dd.
 - v1.1.0 (2026-12-27): calendar, program choice, start date, training days. The self-check and the e2e test (with the clock fixed to Monday 2026-12-28) pass in WebKit and Edge at 320/390/430 px; live `?test` OK; live config accepts the new keys and rejects out-of-range values.
 - v1.2.0 (2026-12-27): 매드게르만 matches the Excel. The e2e test (all 36 sessions equal the Excel's values) passes in WebKit and Edge at 320/390/430 px; live `?test` OK; live API stores labelled sets and accessories.
+- v1.3.0 + v1.4.0 (2026-12-27):
+  - live `?test` OK;
+  - e2e (wizard, routine picker, accessory sets and prefill, AMRAP reps, pace banner and skip, fail, 기록 goal, InBody, offline, Excel oracle) passes in WebKit and Edge at 320/390/430 px;
+  - live API checks include the routine and accessory sets;
+  - Apps Script version 6 is on the same URL.
+- **Waiting on the user**: the Google permission grant for Calendar, triggers and external requests. `setupTriggers` was started from the editor, and the "Google에서 인증하지 않은 앱" screen is open in the Aside browser; the user clicks "운동 API(안전하지 않음) 앱으로 이동" and then allows.
 - Next:
-  1. The user scans setup-qr.png on the iPhone and the Tab, then adds the app to the home screen.
-  2. The user measures their 5RMs (and does an InBody) and enters them in 설정.
+  1. After the grant, check that the `tick` trigger exists and the "운동" calendar has events at the right times; run `pushTest`.
+  2. Write `coach_data.py` and create the Roadie schedule; do one manual run.
+  3. The user scans setup-qr.png on the iPhone and the Tab, adds the app to the home screen, and turns on 설정 → 운동 알림 there.
+  4. The user goes through the wizard with real 5RMs and sets the 보조운동 루틴.
 - Not checked on a real phone yet: Add to Home Screen, the rest timer beep (iOS needs a tap first, and plays nothing in silent mode), and vibration (not on iOS).
