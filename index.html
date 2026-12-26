@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="운동">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'">
+<title>운동</title>
+<style>
+:root { --bg: #111418; --card: #1b2027; --line: #2e3640; --ink: #e8ecf1; --dim: #8b96a3; --acc: #4fa3ff; --good: #5cc98a; --bad: #ff7a6b; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px); }
+h1 { font-size: 20px; margin: 4px 0 12px; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; min-height: 44px; }
+button.pri { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+button.warn { color: var(--bad); }
+input, textarea { background: #0c0f12; border: 1px solid var(--line); border-radius: 8px; padding: 10px; width: 100%; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > * { flex: 1; }
+.dim { color: var(--dim); font-size: 14px; }
+.big { font-size: 26px; font-weight: 700; }
+[hidden] { display: none !important; }
+.set { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.set:first-of-type { border-top: 0; }
+.set .w { flex: 1; font-variant-numeric: tabular-nums; }
+.set .chk { width: 48px; flex: none; font-size: 20px; }
+.set.done .chk { background: var(--good); border-color: var(--good); color: #0c0f12; }
+.set.done .w { color: var(--dim); text-decoration: line-through; }
+.lift-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.lift-head button { min-height: 36px; padding: 6px 10px; font-size: 14px; }
+.lift.failed .lift-head button { background: var(--bad); border-color: var(--bad); color: #0c0f12; }
+nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 10px); display: flex; gap: 4px;
+  background: #1b2027ee; border: 1px solid var(--line); border-radius: 18px; padding: 4px; }
+nav button { border: 0; background: none; min-width: 84px; }
+nav button.on { background: var(--acc); color: #fff; }
+#timer { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 72px); display: flex; gap: 8px; align-items: center;
+  background: #24303d; border: 1px solid var(--acc); border-radius: 14px; padding: 8px 12px; }
+#timer .t { flex: 1; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#timer.over { border-color: var(--good); background: #1d3a2a; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); background: #2b3542; border-radius: 10px;
+  padding: 10px 14px; max-width: 90vw; z-index: 9; }
+svg text { fill: var(--dim); font-size: 10px; }
+.list > div { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; }
+.list > div:first-child { border-top: 0; }
+.list button { min-height: 32px; padding: 2px 10px; }
+.legend span { margin-right: 10px; font-size: 13px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+label { display: block; font-size: 14px; color: var(--dim); margin: 8px 0 4px; }
+</style>
+</head>
+<body data-view="today">
+<div id="toast" hidden role="status"></div>
+
+<section id="v-today">
+  <h1 id="sessTitle">오늘</h1>
+  <div id="noPlan" class="card" hidden>설정에서 5RM을 넣으면 12주 계획이 만들어져.</div>
+  <div id="sess"></div>
+  <div id="sessEnd" class="card" hidden>
+    <label for="note">메모 (보조운동 등)</label>
+    <textarea id="note" rows="2"></textarea>
+    <div class="row" style="margin-top:10px"><button id="finish" class="pri">세션 완료</button></div>
+  </div>
+  <div class="card">
+    <h2>아침 체중</h2>
+    <div class="row"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="kg"><button id="wSave" style="flex:none">저장</button></div>
+    <div id="wAvg" class="dim" style="margin-top:6px"></div>
+  </div>
+  <div id="unsent" class="dim"></div>
+</section>
+
+<section id="v-log" hidden>
+  <h1>기록</h1>
+  <div class="card"><h2>추정 1RM (주별 최고)</h2><div id="liftChart"></div></div>
+  <div class="card"><h2>체중</h2><div id="weightChart"></div></div>
+  <div class="card">
+    <h2>인바디</h2>
+    <div class="row">
+      <div><label for="ibW">체중</label><input id="ibW" type="number" inputmode="decimal" step="0.1"></div>
+      <div><label for="ibM">골격근</label><input id="ibM" type="number" inputmode="decimal" step="0.1"></div>
+      <div><label for="ibF">체지방률 %</label><input id="ibF" type="number" inputmode="decimal" step="0.1"></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="ibSave">인바디 저장</button></div>
+    <div id="ibList" class="list" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h2>지난 세션</h2><div id="sessList" class="list"></div></div>
+</section>
+
+<section id="v-set" hidden>
+  <h1>설정</h1>
+  <div class="card">
+    <h2>5RM</h2>
+    <p class="dim">5회 확실히 되는 무게. 실제 기록의 90% 정도로 넣는 게 좋아 (3주차에 이 무게에 도달해). 5회가 아니면 횟수를 바꿔 넣어.</p>
+    <div id="rmForm"></div>
+    <div class="row" style="margin-top:10px"><button id="rmSave" class="pri">계획 새로 시작</button></div>
+    <p class="dim" id="rmNote"></p>
+  </div>
+  <div class="card">
+    <h2>휴식 타이머</h2>
+    <div class="row"><input id="rest" type="number" inputmode="numeric" min="30" step="15"><span class="dim" style="flex:none">초</span><button id="restSave" style="flex:none">저장</button></div>
+  </div>
+  <div class="card">
+    <h2>연결</h2>
+    <label for="url">Apps Script 주소</label><input id="url" autocomplete="off">
+    <label for="token">토큰</label><input id="token" autocomplete="off">
+    <div class="row" style="margin-top:10px"><button id="test">연결 확인</button></div>
+    <p id="status" class="dim"></p>
+  </div>
+  <p class="dim" id="version"></p>
+</section>
+
+<div id="timer" hidden><span class="t" id="tLeft"></span><button id="tPlus">+30초</button><button id="tStop">닫기</button></div>
+<nav>
+  <button data-view="today" class="on">오늘</button>
+  <button data-view="log">기록</button>
+  <button data-view="set">설정</button>
+</nav>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayStr = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const uuid = () => crypto.randomUUID();
+// 먼지장부 lives on the same origin (github.io), so every key here is prefixed to keep the two apps apart.
+const store = {
+  get(k, def) { try { const v = localStorage.getItem('fit.' + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { localStorage.setItem('fit.' + k, JSON.stringify(v)); },
+  del(k) { localStorage.removeItem('fit.' + k); },
+};
+
+// ---------- Pure logic (covered by the ?test self-check) ----------
+const LIFTS = { squat: '스쿼트', bench: '벤치프레스', row: '바벨로우', deadlift: '데드리프트', ohp: '오버헤드프레스' };
+const DAYS = {
+  A: { name: '무겁게', lifts: ['squat', 'bench', 'row'] },
+  B: { name: '가볍게', lifts: ['squat', 'ohp', 'deadlift'] },
+  C: { name: '기록 갱신', lifts: ['squat', 'bench', 'row'] },
+};
+const STEP = 0.025;                     // weekly increase
+const RAMP5 = [0.5, 0.625, 0.75, 0.875, 1];
+const RAMP4 = [0.625, 0.75, 0.875, 1];
+const plate = x => Math.max(20, Math.round(x / 2.5) * 2.5);
+const e1rm = (w, r) => r === 1 ? w : w * (1 + r / 30);           // Epley
+const to5rm = (w, r) => e1rm(w, r) / (1 + 5 / 30);
+
+// Madcow (standard formula; ponytail: match 파워게르만's Excel if the user shares it).
+// Week index w starts at 0; the top set reaches the entered 5RM in week 3 (w = 2).
+// Each failed session for a lift (since the plan started) takes that lift's line down 10%.
+function topSet(rm, w, fails = 0) { return rm * Math.pow(1 + STEP, w - 2) * Math.pow(0.9, fails); }
+function planSession(cfg, n, failCounts = {}) {
+  const k = n - (cfg.start || 0), w = Math.floor(k / 3), day = 'ABC'[k % 3];
+  const top = l => topSet(cfg['rm:' + l], w, failCounts[l] || 0);
+  const lifts = DAYS[day].lifts.map(l => {
+    const t = top(l);
+    let sets;
+    if (day === 'A') sets = RAMP5.map(p => [plate(t * p), 5]);
+    else if (day === 'B' && l === 'squat') sets = [0.5, 0.625, 0.75, 0.75].map(p => [plate(t * p), 5]);   // capped at A's 3rd set
+    else if (day === 'B') sets = RAMP4.map(p => [plate(t * p), 5]);
+    else sets = RAMP5.slice(0, 4).map(p => [plate(t * p), 5]).concat([[plate(t * (1 + STEP)), 3], [plate(t * 0.75), 8]]);
+    return { lift: l, sets };
+  });
+  return { n, week: w + 1, day, lifts };
+}
+function failCounts(sessions, start) {
+  const out = {};
+  for (const s of sessions) if (s.n >= start) for (const l of String(s.failed || '').split(',').filter(Boolean)) out[l] = (out[l] || 0) + 1;
+  return out;
+}
+const nextN = (sessions, start) => Math.max(start, ...sessions.map(s => s.n + 1));
+function avg7(weights, today) {
+  const from = todayStr(new Date(new Date(today) - 6 * 864e5));
+  const xs = weights.filter(b => b.date >= from && b.date <= today && b.weight > 0).map(b => b.weight);
+  return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 10) / 10 : null;
+}
+// Monday of the date's week, as yyyy-mm-dd
+function weekOf(date) { const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
+// Best e1RM per lift per calendar week, from completed sets. Total = squat + bench + deadlift, carrying the last known value.
+function liftWeeks(sessions) {
+  const by = {};
+  for (const s of sessions) for (const x of s.sets || []) {
+    if (!x.done) continue;
+    const wk = weekOf(s.date), v = e1rm(x.w, x.r);
+    by[wk] ||= {}; by[wk][x.lift] = Math.max(by[wk][x.lift] || 0, v);
+  }
+  const last = {};
+  return Object.keys(by).sort().map(wk => {
+    Object.assign(last, by[wk]);
+    const total = ['squat', 'bench', 'deadlift'].every(l => last[l]) ? last.squat + last.bench + last.deadlift : null;
+    return { week: wk, ...by[wk], total };
+  });
+}
+
+// ---------- Self-check: open index.html?test ----------
+function selfTest() {
+  const eq = (a, b, name) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(name + ': got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b)); };
+  const cfg = { 'rm:squat': 120, 'rm:bench': 92.5, 'rm:row': 80, 'rm:deadlift': 150, 'rm:ohp': 55, start: 0 };
+  const topOf = (n, l, f) => { const s = planSession(cfg, n, f).lifts.find(x => x.lift === l).sets; return s[s.length - 1][0]; };
+  eq(planSession(cfg, 6).week, 3, 'session 6 is week 3');
+  eq(topOf(6, 'squat'), 120, 'week 3 heavy squat top = 5RM');
+  eq(topOf(6, 'bench'), 92.5, 'week 3 heavy bench top = 5RM');
+  eq(topOf(7, 'deadlift'), 150, 'week 3 light day deadlift top = 5RM');
+  eq(planSession(cfg, 0).lifts[0].sets.map(s => s[0]), [57.5, 72.5, 85, 100, 115], 'week 1 squat ramp (120/1.025^2 = 114.2)');
+  eq(planSession(cfg, 0).lifts[0].sets.every(s => s[0] % 2.5 === 0), true, '2.5 kg plates');
+  const a = planSession(cfg, 6).lifts[0].sets, b = planSession(cfg, 7).lifts[0].sets;
+  eq(b.map(s => s[0]), [a[0][0], a[1][0], a[2][0], a[2][0]], 'light squat capped at heavy 3rd set');
+  const c = planSession(cfg, 8).lifts[0].sets;
+  eq(c.map(s => s[1]), [5, 5, 5, 5, 3, 8], 'PR day reps');
+  eq(c[4][0], plate(120 * 1.025), 'PR day triple +2.5%');
+  eq(planSession(cfg, 9).day, 'A', 'session 9 starts week 4');
+  eq(planSession({ ...cfg, start: 4 }, 4).day, 'A', 'a restarted plan starts at A');
+  // fail/reset
+  const sess = [{ n: 6, failed: 'squat' }, { n: 2, failed: 'bench,squat' }];
+  eq(failCounts(sess, 0), { squat: 2, bench: 1 }, 'fail counts');
+  eq(failCounts(sess, 3), { squat: 1 }, 'fails before a restart do not count');
+  eq(topOf(9, 'squat', { squat: 1 }), plate(120 * 1.025 * 0.9), 'a fail drops the line 10%');
+  eq(nextN([], 0), 0, 'first session'); eq(nextN([{ n: 0 }, { n: 1 }], 0), 2, 'next session'); eq(nextN([{ n: 0 }], 5), 5, 'restart');
+  eq(Math.round(e1rm(100, 5) * 100) / 100, 116.67, 'Epley'); eq(e1rm(100, 1), 100, 'single');
+  eq(plate(to5rm(100, 5)), 100, '5RM stays'); eq(plate(to5rm(110, 1)), 95, '1RM to 5RM');
+  eq(avg7([{ date: '2026-12-20', weight: 91 }, { date: '2026-12-21', weight: 90 }, { date: '2026-12-27', weight: 89 }, { date: '2026-12-28', weight: 80 }], '2026-12-27'), 89.5, '7-day avg (12-21..12-27)');
+  eq(avg7([], '2026-12-27'), null, 'no weights');
+  eq(weekOf('2026-12-27'), '2026-12-21', 'sunday belongs to the week from monday'); eq(weekOf('2026-12-28'), '2026-12-28', 'monday');
+  const lw = liftWeeks([
+    { date: '2026-12-22', sets: [{ lift: 'squat', w: 100, r: 5, done: true }, { lift: 'squat', w: 120, r: 5, done: false }, { lift: 'bench', w: 80, r: 5, done: true }] },
+    { date: '2026-12-24', sets: [{ lift: 'deadlift', w: 140, r: 5, done: true }] },
+    { date: '2026-12-29', sets: [{ lift: 'squat', w: 105, r: 5, done: true }] },
+  ]);
+  eq(lw.length, 2, 'two weeks'); eq(Math.round(lw[0].squat), 117, 'undone set ignored');
+  eq(Math.round(lw[0].total), Math.round(e1rm(100, 5) + e1rm(80, 5) + e1rm(140, 5)), 'total');
+  eq(Math.round(lw[1].total), Math.round(e1rm(105, 5) + e1rm(80, 5) + e1rm(140, 5)), 'total carries bench and deadlift');
+}
+
+// ---------- Data and sync ----------
+const APP_VERSION = '1.0.0';
+function normalize(d) {
+  d = d && typeof d === 'object' ? d : {};
+  for (const k of ['sessions', 'body']) if (!Array.isArray(d[k])) d[k] = [];
+  if (!d.config || typeof d.config !== 'object') d.config = {};
+  return d;
+}
+let data = normalize(store.get('cache'));
+const cfg = () => ({ start: 0, rest: 180, ...data.config });
+const hasPlan = () => Object.keys(LIFTS).every(l => cfg()['rm:' + l] > 0);
+
+// Errors marked `network` mean "try again later" (no signal, timeout, a Google error page instead of JSON).
+async function api(body, ms = 15000) {
+  const url = store.get('url'), token = store.get('token');
+  if (!url) throw new Error('설정에서 주소를 넣어줘');
+  const net = msg => Object.assign(new Error(msg), { network: true });
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  let res, out;
+  try { res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token, ...body }), signal: ctl.signal }); }
+  catch (e) { throw net(ctl.signal.aborted ? '응답이 너무 늦어' : '연결이 안 돼'); }
+  finally { clearTimeout(timer); }
+  try { out = await res.json(); } catch (e) { throw net(`서버 응답이 이상해 (${res.status})`); }
+  if (out.error) throw new Error(out.error === 'unauthorized' ? '토큰이 틀렸어' : out.error);
+  return out;
+}
+
+// Every change (add, delete, config) is applied locally at once and queued, then sent in order.
+// All actions are idempotent on the server (add ignores a known id), so resending never duplicates.
+const outbox = () => store.get('outbox', []);
+function send(body) {
+  store.set('outbox', outbox().concat({ qid: uuid(), body }));
+  persist();
+  return flush();
+}
+let flushing = null;
+function flush() {
+  if (!flushing) flushing = sendOutbox().finally(() => { flushing = null; render(); });
+  return flushing;
+}
+async function sendOutbox() {
+  if (!store.get('url')) return false;
+  for (let q; (q = outbox()[0]);) {
+    try { await api(q.body); }
+    catch (e) {
+      if (e.network) return false;                         // no connection: wait quietly
+      if (/^(bad |missing )/.test(e.message)) toast('저장 거절됨: ' + e.message);
+      else { toast('못 보냄: ' + e.message); return false; }   // token or script trouble: keep it
+    }
+    store.set('outbox', outbox().filter(x => x.qid !== q.qid));
+  }
+  return true;
+}
+addEventListener('online', () => refresh());
+function persist() { store.set('cache', data); render(); }
+let refreshing = false;
+async function refresh() {
+  if (!store.get('url') || refreshing) return;
+  refreshing = true;
+  try {
+    if (!(await flush())) return;          // local changes still waiting: keep the local copy
+    const fresh = await api({ action: 'list' });
+    if (!Array.isArray(fresh.sessions)) throw new Error('목록을 못 받았어');
+    if (outbox().length) return;           // something was added while loading; the next refresh picks it up
+    data = normalize(fresh); persist();
+  } catch (e) { if (!e.network) toast('불러오기 실패: ' + e.message); }
+  finally { refreshing = false; }
+}
+
+function addRow(tab, row) { data[tab].push(row); return send({ action: 'add', tab, row }); }
+function delRow(tab, id) { data[tab] = data[tab].filter(r => r.id !== id); return send({ action: 'delete', tab, id }); }
+function setCfg(values) { Object.assign(data.config, values); return send({ action: 'config', values }); }
+
+let toastTimer;
+function toast(msg) { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 2500); }
+
+// ---------- 오늘 ----------
+// The session in progress survives closing the app.
+function current() {
+  const c = cfg(), n = nextN(data.sessions, c.start);
+  let cur = store.get('cur');
+  if (!cur || cur.n !== n || cur.start !== c.start) cur = { n, start: c.start, done: {}, failed: {}, note: '' };
+  return { plan: planSession(c, n, failCounts(data.sessions, c.start)), cur };
+}
+function renderToday() {
+  $('noPlan').hidden = hasPlan(); $('sessEnd').hidden = !hasPlan();
+  if (!hasPlan()) { $('sess').innerHTML = ''; $('sessTitle').textContent = '오늘'; return; }
+  const { plan, cur } = current();
+  $('sessTitle').textContent = `${plan.week}주차 · ${plan.day} ${DAYS[plan.day].name}`;
+  $('sess').innerHTML = plan.lifts.map(({ lift, sets }) => `
+    <div class="card lift${cur.failed[lift] ? ' failed' : ''}">
+      <div class="lift-head"><h2>${LIFTS[lift]}</h2><button data-fail="${lift}">${cur.failed[lift] ? '실패 표시됨' : '실패'}</button></div>
+      ${sets.map(([w, r], i) => `<div class="set${cur.done[lift + i] ? ' done' : ''}"><span class="w">${w} kg × ${r}</span><button class="chk" data-set="${lift + i}" aria-label="${LIFTS[lift]} ${i + 1}세트 완료">✓</button></div>`).join('')}
+    </div>`).join('');
+  if (document.activeElement !== $('note')) $('note').value = cur.note;
+}
+$('sess').addEventListener('click', e => {
+  const { cur } = current();
+  const s = e.target.closest('[data-set]'), f = e.target.closest('[data-fail]');
+  if (s) { const k = s.dataset.set; cur.done[k] = !cur.done[k]; if (cur.done[k]) startTimer(); }
+  else if (f) { const l = f.dataset.fail; cur.failed[l] = !cur.failed[l]; if (cur.failed[l]) toast(`${LIFTS[l]}: 다음부터 10% 낮춰서 다시 올라가`); }
+  else return;
+  store.set('cur', cur); renderToday();
+});
+$('note').oninput = () => { const { cur } = current(); cur.note = $('note').value; store.set('cur', cur); };
+$('finish').onclick = () => {
+  const { plan, cur } = current();
+  const sets = plan.lifts.flatMap(({ lift, sets }) => sets.map(([w, r], i) => ({ lift, w, r, done: !!cur.done[lift + i] })));
+  if (!sets.some(x => x.done) && !confirm('체크한 세트가 없어. 그래도 완료할까?')) return;
+  const failed = Object.keys(cur.failed).filter(l => cur.failed[l]).join(',');
+  addRow('sessions', { id: uuid(), date: todayStr(), n: plan.n, day: plan.day, sets, failed, note: cur.note.trim() });
+  store.del('cur'); stopTimer(); scrollTo(0, 0);
+  toast('세션 저장! 다음 세션이 준비됐어');
+};
+
+$('wSave').onclick = () => {
+  const v = Number($('wIn').value);
+  if (!(v > 20 && v < 300)) return toast('체중을 kg으로 넣어줘');
+  const today = todayStr(), old = data.body.find(b => b.date === today && !b.muscle);
+  if (old) delRow('body', old.id);     // one morning weight per day
+  addRow('body', { id: uuid(), date: today, weight: v, muscle: '', fat: '' });
+  $('wIn').value = ''; toast('체중 저장');
+};
+
+// Rest timer: counts from an end time, so it is right after the phone sleeps or the app is in the background.
+let tEnd = 0, tTick, beeped = false;
+function startTimer(sec = cfg().rest) { tEnd = Date.now() + sec * 1000; beeped = false; $('timer').hidden = false; clearInterval(tTick); tTick = setInterval(drawTimer, 250); drawTimer(); }
+function stopTimer() { clearInterval(tTick); $('timer').hidden = true; }
+function drawTimer() {
+  const left = Math.round((tEnd - Date.now()) / 1000), a = Math.abs(left);
+  $('tLeft').textContent = (left < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0') + (left <= 0 ? ' 다음 세트!' : '');
+  $('timer').classList.toggle('over', left <= 0);
+  if (left <= 0 && !beeped) { beeped = true; beep(); }
+}
+$('tPlus').onclick = () => { tEnd += 30000; beeped = tEnd <= Date.now(); drawTimer(); };
+$('tStop').onclick = stopTimer;
+let actx;
+function beep() {
+  try {
+    navigator.vibrate?.(300);
+    actx ||= new AudioContext();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(0.25, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.6);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.6);
+  } catch (e) { /* no sound is fine */ }
+}
+document.addEventListener('click', () => { if (actx?.state === 'suspended') actx.resume(); }, { capture: true });
+
+// ---------- 기록 ----------
+const COLORS = { squat: '#4fa3ff', bench: '#ffb347', deadlift: '#5cc98a', total: '#e8ecf1', weight: '#8b96a3', avg: '#4fa3ff' };
+// A small line chart: series = [{ key, label, points: [[i, y]] }], xs = labels for the x axis.
+function lineChart(series, xs, unit) {
+  const ys = series.flatMap(s => s.points.map(p => p[1]));
+  if (!ys.length) return '<p class="dim">아직 기록이 없어.</p>';
+  const W = 320, H = 150, L = 34, B = 18;
+  let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 1) { lo -= 1; hi += 1; }
+  const X = i => L + (xs.length < 2 ? (W - L) / 2 : i * (W - L - 6) / (xs.length - 1));
+  const Y = v => 6 + (hi - v) * (H - B - 12) / (hi - lo);
+  const lines = series.map(s => s.points.length > 1
+    ? `<polyline fill="none" stroke="${COLORS[s.key]}" stroke-width="2" points="${s.points.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`
+    : s.points.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="${COLORS[s.key]}"/>`).join('')).join('');
+  const lab = i => xs[i] ? `<text x="${X(i)}" y="${H - 4}" text-anchor="middle">${esc(xs[i].slice(5))}</text>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">
+    <text x="2" y="12">${Math.round(hi)}</text><text x="2" y="${H - B}">${Math.round(lo)}</text>
+    <line x1="${L}" x2="${W}" y1="${H - B + 2}" y2="${H - B + 2}" stroke="#2e3640"/>${lines}${lab(0)}${xs.length > 1 ? lab(xs.length - 1) : ''}</svg>
+    <div class="legend">${series.filter(s => s.points.length).map(s => `<span><i style="background:${COLORS[s.key]}"></i>${s.label} ${Math.round(s.points.at(-1)[1] * 10) / 10}${unit}</span>`).join('')}</div>`;
+}
+function renderLog() {
+  const lw = liftWeeks(data.sessions);
+  const pts = k => lw.map((w, i) => [i, w[k]]).filter(p => p[1]);
+  $('liftChart').innerHTML = lineChart([
+    { key: 'squat', label: '스쿼트', points: pts('squat') }, { key: 'bench', label: '벤치', points: pts('bench') },
+    { key: 'deadlift', label: '데드', points: pts('deadlift') }], lw.map(w => w.week), 'kg')
+    + (lw.some(w => w.total) ? `<p class="dim">3대 합계 (추정 1RM): <b>${Math.round(lw.filter(w => w.total).at(-1).total)} kg</b></p>` : '');
+  const ws = data.body.filter(b => b.weight > 0).sort((a, b) => a.date < b.date ? -1 : 1).slice(-60);
+  const days = [...new Set(ws.map(b => b.date))];
+  $('weightChart').innerHTML = lineChart([
+    { key: 'weight', label: '체중', points: days.map((d, i) => [i, ws.filter(b => b.date === d).at(-1).weight]) },
+    { key: 'avg', label: '7일 평균', points: days.map((d, i) => [i, avg7(ws, d)]) }], days, 'kg');
+  const ib = data.body.filter(b => b.muscle > 0).sort((a, b) => a.date < b.date ? 1 : -1);
+  $('ibList').innerHTML = ib.map(b => `<div><span>${b.date}</span><span>${b.weight}kg · 골격근 ${b.muscle} · ${b.fat ? b.fat + '%' : '-'}</span><button data-del-body="${esc(b.id)}" aria-label="삭제">✕</button></div>`).join('');
+  const ss = data.sessions.slice().sort((a, b) => b.n - a.n).slice(0, 30);
+  $('sessList').innerHTML = ss.map(s => {
+    const done = (s.sets || []).filter(x => x.done).length;
+    return `<div><span>${s.date} · ${s.day}${s.failed ? ' · 실패: ' + s.failed.split(',').map(l => LIFTS[l] || l).join(', ') : ''}<br><span class="dim">${done}/${(s.sets || []).length}세트${s.note ? ' · ' + esc(s.note) : ''}</span></span><button data-del-sess="${esc(s.id)}" aria-label="삭제">✕</button></div>`;
+  }).join('') || '<p class="dim">아직 없어.</p>';
+}
+$('ibSave').onclick = () => {
+  const w = Number($('ibW').value), m = Number($('ibM').value), f = $('ibF').value === '' ? '' : Number($('ibF').value);
+  if (!(w > 20 && w < 300 && m > 5 && m < w)) return toast('체중과 골격근을 넣어줘');
+  if (f !== '' && !(f > 1 && f < 70)) return toast('체지방률을 %로 넣어줘');
+  addRow('body', { id: uuid(), date: todayStr(), weight: w, muscle: m, fat: f });
+  $('ibW').value = $('ibM').value = $('ibF').value = ''; toast('인바디 저장');
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-del-body]'), s = e.target.closest('[data-del-sess]');
+  if (b && confirm('이 인바디 기록을 지울까?')) delRow('body', b.dataset.delBody);
+  if (s && confirm('이 세션을 지울까? 계획이 한 세션 뒤로 돌아가.')) delRow('sessions', s.dataset.delSess);
+});
+
+// ---------- 설정 ----------
+function renderSettings() {
+  const c = cfg();
+  $('rmForm').innerHTML = Object.entries(LIFTS).map(([l, name]) => `
+    <label for="rm-${l}">${name}</label>
+    <div class="row"><input id="rm-${l}" type="number" inputmode="decimal" step="2.5" placeholder="kg" value="${c['rm:' + l] || ''}"><span class="dim" style="flex:none">×</span><input id="rp-${l}" type="number" inputmode="numeric" value="5" style="flex:0 0 64px"><span class="dim" style="flex:none">회</span></div>`).join('');
+  $('rest').value = c.rest;
+  $('rmNote').textContent = hasPlan() ? `지금 계획: ${Math.floor((nextN(data.sessions, c.start) - c.start) / 3) + 1}주차 진행 중` : '';
+}
+$('rmSave').onclick = () => {
+  const values = {};
+  for (const l of Object.keys(LIFTS)) {
+    const w = Number($('rm-' + l).value), r = Number($('rp-' + l).value);
+    if (!(w > 0 && r >= 1 && r <= 12)) return toast(`${LIFTS[l]}: 무게와 횟수(1~12)를 넣어줘`);
+    values['rm:' + l] = plate(to5rm(w, r));
+  }
+  if (hasPlan() && !confirm('계획을 1주차부터 새로 시작할까? 지난 기록은 남아.')) return;
+  values.start = nextN(data.sessions, cfg().start);
+  store.del('cur'); setCfg(values); renderSettings(); show('today'); toast('12주 계획 시작!');
+};
+$('restSave').onclick = () => { const v = Number($('rest').value); if (!(v >= 30 && v <= 600)) return toast('30~600초'); setCfg({ rest: v }); toast('저장'); };
+$('test').onclick = async () => {
+  const old = { url: store.get('url'), token: store.get('token') };
+  store.set('url', $('url').value.trim()); store.set('token', $('token').value.trim());
+  $('status').textContent = '확인 중…';
+  try {
+    const fresh = await api({ action: 'list' });
+    if (!Array.isArray(fresh.sessions)) throw new Error('목록을 못 받았어');
+    $('status').textContent = `✓ 연결됨 (세션 ${fresh.sessions.length}개)`;
+    refresh();
+  } catch (e) {
+    for (const k of ['url', 'token']) old[k] ? store.set(k, old[k]) : store.del(k);   // keep the connection that worked before
+    $('status').textContent = '✗ ' + e.message + (old.url ? ' · 이전 연결 유지' : '');
+  }
+};
+
+// ---------- Shell ----------
+function render() {
+  renderToday();
+  if (document.body.dataset.view === 'log') renderLog();
+  const avg = avg7(data.body, todayStr()), last = data.body.filter(b => b.weight > 0).sort((a, b) => a.date < b.date ? -1 : 1).at(-1);
+  $('wAvg').textContent = last ? `최근 ${last.weight}kg (${last.date.slice(5)})${avg ? ` · 7일 평균 ${avg}kg` : ''}` : '';
+  const n = outbox().length;
+  $('unsent').textContent = n ? `아직 시트에 안 간 기록 ${n}건 · 연결되면 보낼게` : '';
+}
+function show(view) {
+  document.body.dataset.view = view;
+  for (const v of ['today', 'log', 'set']) $('v-' + v).hidden = v !== view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  if (view === 'log') renderLog();
+  if (view === 'set') renderSettings();
+}
+document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-view]'); if (b) show(b.dataset.view); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); if (!$('timer').hidden) drawTimer(); } });
+
+if (location.search.includes('test')) {
+  try { selfTest(); document.title = 'TEST OK'; } catch (e) { document.title = 'TEST FAIL: ' + e.message; }
+}
+// One-time setup link: index.html#url=...&token=... The part after # never leaves the device.
+const setup = new URLSearchParams(location.hash.slice(1));
+if (setup.get('url') && setup.get('token')) {
+  store.set('url', setup.get('url')); store.set('token', setup.get('token'));
+  history.replaceState(null, '', location.pathname + location.search);
+  toast('설정 완료 · 연결하는 중…');
+}
+$('url').value = store.get('url', ''); $('token').value = store.get('token', '');
+$('version').textContent = `버전 ${APP_VERSION}`;
+show(store.get('url') && hasPlan() ? 'today' : 'set');
+render();
+refresh();
+// Version: bump APP_VERSION here and VERSION in sw.js together on every deploy.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').then(reg => document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); }));
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!navigator.serviceWorker.controller || reloaded) return;
+    // mid-session checks are saved, but don't yank the page while the rest timer runs
+    const go = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+    if ($('timer').hidden) go(); else document.addEventListener('visibilitychange', () => { if (document.hidden) go(); });
+  });
+}
+</script>
+</body>
+</html>
