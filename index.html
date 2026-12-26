@@ -176,6 +176,13 @@ nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(
 nav button { border: 0; background: none; min-width: 84px; height: 42px; min-height: 0; border-radius: 15px; color: var(--dim); }
 nav button.on { background: var(--acc); color: #000; font-weight: 800; }
 body[data-view="setup"] nav, body[data-view="sess"] nav { display: none; }
+/* Home-screen app on iPhone: the bottom safe-area inset changes while scrolling, so bars pinned to `bottom`
+   jumped between short and long pages (seen 2026-12-27). Pin them from the top of the full screen instead:
+   100lvh never changes there, and 34px is the home indicator. */
+@media (display-mode: standalone) {
+  nav { bottom: auto; top: calc(100lvh - 34px - 10px - 54px); }
+  #timer { bottom: auto; top: calc(100lvh - 34px - 78px - 64px); }
+}
 #toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); background: #2B2B30; border-radius: 12px;
   padding: 10px 14px; max-width: 90vw; z-index: 9; }
 </style>
@@ -536,7 +543,7 @@ function selfTest() {
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 // Public half of this app's own VAPID key pair; the private half lives only in Apps Script's Script Properties.
 const VAPID_PUBLIC = 'BFwkN2lD3jDrss0gmNRMvw5xz8t5Og0beePCEsfPXn7BO99rFD0rGiO2TUJh5Wjyt_cQylV6_ZJgepouvOuxM6E';
 function normalize(d) {
