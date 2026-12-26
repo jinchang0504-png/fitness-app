@@ -4,7 +4,7 @@
 // Version: bump VERSION here and APP_VERSION in index.html together on every deploy.
 // ponytail: 먼지장부's worker (same origin) deletes every cache that isn't its own when it updates, so this
 // cache can be emptied then; the network-first page re-fills it on the next open.
-const VERSION = '1.4.3';
+const VERSION = '1.5.0';
 const CACHE = 'fit-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 

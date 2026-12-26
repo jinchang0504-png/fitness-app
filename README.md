@@ -141,7 +141,17 @@ None set.
   - 주소 accepts a whole setup link.
   - The user chose not to keep the screen awake: they keep it on themselves. iOS Shortcuts automation was skipped for now.
   - e2e checks font sizes, colour scheme, timer clearance, the install hint and the setup-link paste.
-- **Waiting on the user**: the Google permission grant for Calendar, triggers and external requests. `setupTriggers` was started from the editor, and the "Google에서 인증하지 않은 앱" screen is open in the Aside browser; the user clicks "운동 API(안전하지 않음) 앱으로 이동" and then allows.
+- v1.5.0 (2026-12-27): consistency pass after the user's first iPhone run (moving tab bar, sets that could be added but not removed).
+  - Bars: on iOS standalone, short pages get a viewport shorter by the status bar. The page now always fills the screen, and the bars are pinned from the top with the real `screen.height` (`pinBars`, `html.ios-app`).
+  - Everything that can be added or turned on can be undone: accessory sets, 보조운동 빼기 / 다시 넣기, 운동 취소, push off. An untouched session is forgotten on leaving (`cur.touched`).
+  - A session clock left running over 6 hours restarts and saves no `minutes` (the server rejects > 600, which would have dropped the workout).
+  - Typed numbers are stored on every keystroke, and a background sync doesn't redraw a box being typed in.
+  - Routine changes reach a session in progress; duplicate accessories are refused.
+  - All 설정 fields save on change. The word is 운동, not 세션. Dates read "12/29 화". Every ✕ is 40 px. The goal number follows the old records.
+  - The calendar moves to the new day when the app stays open overnight; tapping the month title goes to today.
+- Google permission granted 2026-12-27: `tick` trigger registered, and the "운동" calendar placed and removed test events. `coach_data.py` works.
+- **Left**: connect the iPhone home-screen app (paste the setup link into 설정 → 구글 시트 연결 → 주소), turn on push there, and register the Roadie coach schedule (its server was off).
+- Earlier, now done — waiting on the user: the Google permission grant for Calendar, triggers and external requests. `setupTriggers` was started from the editor, and the "Google에서 인증하지 않은 앱" screen is open in the Aside browser; the user clicks "운동 API(안전하지 않음) 앱으로 이동" and then allows.
 - Next:
   1. After the grant, check that the `tick` trigger exists and the "운동" calendar has events at the right times; run `pushTest`.
   2. Write `coach_data.py` and create the Roadie schedule; do one manual run.
