@@ -22,17 +22,34 @@ None set.
   - every localStorage key here starts with `fit.`;
   - the service worker only deletes caches starting with `fit-`;
   - 먼지장부's worker deletes all other caches when it updates. That's accepted: this app's cache refills on the next open.
-- The plan uses the standard Madcow formula:
-  - Day A: 5×5 ramping in 12.5% steps.
-  - Day B: squat capped at A's 3rd set, plus OHP and deadlift ramping to their top.
-  - Day C: 4 ramp sets, a triple at +2.5%, and a back-off 8.
-  - +2.5% a week; plates round to 2.5 kg.
-- Two programs, picked in 설정 (v1.1.0, user's request):
-  - Both use the structure above. They differ only in what is known for sure:
-    - 매드게르만: the top set reaches the entered 5RM in week 3, and the plan is 12 weeks.
-    - 매드카우: the 5RM arrives in week 4, and the plan runs until it stalls.
-  - The user will send 파워게르만's Excel; match its numbers when it arrives.
-  - Deadlift stays. The user asked about swapping it, then decided to handle that themselves.
+- Two programs, picked in 설정 (v1.1.0, user's request).
+- 매드게르만 follows 파워게르만's Excel exactly (v1.2.0, 2026-12-27). The user sent "매드게르만 5x5 프로그램 by 파워게르만.xlsx", which is based on the StrongLifts Madcow sheet. It is not in the repo; a local copy is at `C:\Users\jinch\fitness-tests\xlsx\mg.xlsx`.
+  - Input: the record and its reps, converted with Brzycki: 1RM = w / (1.0278 − 0.0278 r), and 5RM = 1RM × (1.0278 − 0.0278 × 5).
+  - Weights:
+    - The week-1 top set is round(5RM / 1.025^3): the 5RM is reached in week 4, the Excel's PRWEEK default. The earlier "week 3" came from the blog post and was wrong for this Excel.
+    - Week w's top set is round(start × 1.025^(w−1)).
+    - Ramp sets are round(top × (1 − 0.125k)).
+    - Weights round to 2.5 kg, since the smallest plate is 1.25 kg.
+  - Mon (A):
+    - squat: 5×5 ramp, then "최대한 많이" at the 2nd set's weight;
+    - bench: 5×5 ramp, plus 딥스;
+    - Pendlay row: 5×5 ramp, plus 턱걸이.
+  - Wed (B):
+    - deadlift: 75 / 87.5 / 100 % × 5, then next week's top × 3;
+    - OHP: 4×5 ramp, then "최대한 많이" at 62.5 %, plus 업라이트로우;
+    - light squat: 50 / 62.5 / 75 % × 5, then "최대한 많이" at 62.5 %, then "자극 위주 반복" at 50 %.
+  - Fri (C):
+    - squat, bench and row: 4 ramp sets × 5, then next week's top × 3;
+    - then squat "하이바 스쿼트" at 75 %, bench + 딥스, and row "최대한 많이" at 75 % + 턱걸이.
+  - The plan is 12 weeks.
+  - In the Excel, the 딥스 rows carry a copied bench weight. The app shows 딥스, 턱걸이 and 업라이트로우 as accessories without a weight, checked off by name.
+  - In the data, a set with reps 0 is a labelled set ("최대한 많이" …), and lift `acc` is an accessory. Both are skipped in the 1RM charts. Code.gs accepts them from version 4 of the deployment.
+  - The e2e test compares all 36 sessions with the Excel's cached values (its example inputs are squat 160, bench 100, deadlift 190, row 100, OHP 80, all ×5).
+- 매드카우 is the original Madcow layout with the same weight maths (5RM in week 4). It runs until it stalls.
+  - A: 5×5 ramp.
+  - B: squat capped at A's 3rd set, then OHP and deadlift 4×5 ramps.
+  - C: 4 ramp sets, a triple at next week's top, and a back-off 8 at 75 %.
+- Deadlift stays. The user asked about swapping it, then decided to handle that themselves.
 - Calendar (v1.1.0, user's request; replaces the old 오늘 tab):
   - 설정 sets the start date and 3 training days (default Mon/Wed/Fri). The calendar shows done days (green) and planned days (A/B/C).
   - On today's planned day the day card has a 시작 button, which opens the session screen. On a rest day there's "그래도 지금 하기" for the next session.
@@ -65,7 +82,7 @@ None set.
   - deleting a session.
 - Published (user approved, 2026-12-27): public repo https://github.com/jinchang0504-png/fitness-app, live at https://jinchang0504-png.github.io/fitness-app/. The live `?test` self-check shows TEST OK. Commits use the GitHub noreply email (repo-local git config). To update: commit and push to `main`.
 - Google side done (2026-12-27). Claude drove it in the user's Aside browser; the user clicked the permission grant.
-  - The Sheet is "운동" with an Apps Script project "운동 API". It's deployed as a web app (run as me, access: anyone) under the deployment now at version 3 ("운동 v3 달력·프로그램 설정"). Its description has changed with each version; the URL never did.
+  - The Sheet is "운동" with an Apps Script project "운동 API". It's deployed as a web app (run as me, access: anyone) under the deployment now at version 4 ("운동 v4 엑셀 세트·보조운동"). Its description has changed with each version; the URL never did.
   - The URL, token and setup link are not in the repo. They're in `C:\Users\jinch\fitness-tests\` (url.txt, token.txt, setup-link.txt, setup-qr.png), which is outside OneDrive and git. The token is also in Apps Script > Project Settings > Script properties.
   - To change Code.gs:
     1. Paste the new code into the editor and save.
@@ -81,6 +98,7 @@ None set.
   - The setup link connects the live app to the real API (checked headless).
   - Found during the live checks: Sheets turned the yyyy-mm-dd text into a date cell. Since version 2, readAll formats a non-string `date` back to yyyy-mm-dd.
 - v1.1.0 (2026-12-27): calendar, program choice, start date, training days. The self-check and the e2e test (with the clock fixed to Monday 2026-12-28) pass in WebKit and Edge at 320/390/430 px; live `?test` OK; live config accepts the new keys and rejects out-of-range values.
+- v1.2.0 (2026-12-27): 매드게르만 matches the Excel. The e2e test (all 36 sessions equal the Excel's values) passes in WebKit and Edge at 320/390/430 px; live `?test` OK; live API stores labelled sets and accessories.
 - Next:
   1. The user scans setup-qr.png on the iPhone and the Tab, then adds the app to the home screen.
   2. The user measures their 5RMs (and does an InBody) and enters them in 설정.
