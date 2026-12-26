@@ -131,7 +131,7 @@ label { display: block; font-size: 14px; color: var(--dim); margin: 8px 0 4px; }
     <p class="dim" id="progNote"></p>
     <label for="startDate">시작 날짜</label><input id="startDate" type="date">
     <h2 style="margin-top:14px">5RM</h2>
-    <p class="dim">5회 확실히 되는 무게. 실제 기록의 90% 정도로 넣는 게 좋아. 5회가 아니면 횟수를 바꿔 넣어.</p>
+    <p class="dim">지금 5회 할 수 있는 무게. 4주차에 이 무게에 도달하도록 짜여. 오래 쉬었으면 조금 낮게 넣어. 1회 기록만 알면 횟수를 1로.</p>
     <div id="rmForm"></div>
     <div class="row" style="margin-top:10px"><button id="rmSave" class="pri">계획 새로 시작</button></div>
     <p class="dim" id="rmNote"></p>
@@ -176,39 +176,59 @@ const store = {
 };
 
 // ---------- Pure logic (covered by the ?test self-check) ----------
-const LIFTS = { squat: '스쿼트', bench: '벤치프레스', row: '바벨로우', deadlift: '데드리프트', ohp: '오버헤드프레스' };
-const DAYS = {
-  A: { name: '무겁게', lifts: ['squat', 'bench', 'row'] },
-  B: { name: '가볍게', lifts: ['squat', 'ohp', 'deadlift'] },
-  C: { name: '기록 갱신', lifts: ['squat', 'bench', 'row'] },
-};
+const LIFTS = { squat: '스쿼트', bench: '벤치프레스', row: '펜들레이 로우', deadlift: '데드리프트', ohp: '오버헤드프레스' };
+const DAYS = { A: { name: '무겁게' }, B: { name: '가볍게' }, C: { name: '기록 갱신' } };   // lifts per day live in PROGRAMS
 const STEP = 0.025;                     // weekly increase
-const RAMP5 = [0.5, 0.625, 0.75, 0.875, 1];
-const RAMP4 = [0.625, 0.75, 0.875, 1];
-const plate = x => Math.max(20, Math.round(x / 2.5) * 2.5);
-const e1rm = (w, r) => r === 1 ? w : w * (1 + r / 30);           // Epley
-const to5rm = (w, r) => e1rm(w, r) / (1 + 5 / 30);
+const INT = 0.125;                      // weight step between ramp sets
+// Rounded to 2.5 kg like the Excel's ROUND(x/(2*PLATE),0)*2*PLATE with 1.25 kg plates
+// (toFixed first, so 58.99999… from float maths rounds the way Excel does).
+const plate = x => Math.round(+(x / 2.5).toFixed(9)) * 2.5;
+// Brzycki, as in 파워게르만's Excel: 1RM = w / (1.0278 - 0.0278 r)
+const e1rm = (w, r) => w / (1.0278 - 0.0278 * r);
+const to5rm = (w, r) => e1rm(w, r) * (1.0278 - 0.0278 * 5);
 
-// Both programs share the Madcow structure; they differ in the week the top set reaches the entered 5RM
-// and in length. ponytail: 매드게르만 is the blog post's description (5RM in week 3, 12 weeks); match
-// 파워게르만's Excel when the user shares it. 매드카우 is the original (5RM in week 4, runs until it stalls).
+// A set is [kg, reps, label]: reps 0 means the label says what to do ("최대한 많이", …).
+// acc = accessory exercises shown under a lift, checked off without a weight.
+// Both programs reach the entered 5RM in week 4 (the Excel's PRWEEK default).
+//  매드게르만: 파워게르만's Excel (2026-12-27) exactly: its own day layout, AMRAP and back-off sets, accessories, 12 weeks.
+//  매드카우: the original Madcow 5x5 layout, running until it stalls.
+const ACC = { dips: { name: '딥스' }, chin: { name: '턱걸이', note: '세트 별로 못 할 때까지 3~4 세트' }, upright: { name: '업라이트로우', note: '10회 정도 반복 가능한 무게로 3~4 세트' } };
 const PROGRAMS = [
-  { name: '매드게르만', prWeek: 3, weeks: 12, note: '3주차에 넣은 5RM에 도달, 12주짜리.' },
-  { name: '매드카우', prWeek: 4, weeks: 0, note: '4주차에 넣은 5RM에 도달, 멈출 때까지 계속.' },
+  { name: '매드게르만', prWeek: 4, weeks: 12, note: '파워게르만 엑셀 그대로. 4주차에 넣은 5RM에 도달, 12주. "최대한 많이" 세트와 보조운동 포함.',
+    days: { A: ['squat', 'bench', 'row'], B: ['deadlift', 'ohp', 'squat'], C: ['squat', 'bench', 'row'] },
+    sets(day, l, P, T, Tn) {
+      const amrap = [P(3), 0, '최대한 많이'];
+      if (day === 'A') return { sets: [P(4), P(3), P(2), P(1), T].map(x => [x, 5]).concat(l === 'squat' ? [amrap] : []),
+        acc: l === 'bench' ? [ACC.dips] : l === 'row' ? [ACC.chin] : [] };
+      if (day === 'B') {
+        if (l === 'deadlift') return { sets: [[P(2), 5], [P(1), 5], [T, 5], [Tn, 3]] };
+        if (l === 'ohp') return { sets: [P(3), P(2), P(1), T].map(x => [x, 5]).concat([amrap]), acc: [ACC.upright] };
+        return { sets: [[P(4), 5], [P(3), 5], [P(2), 5], amrap, [P(4), 0, '자극 위주 반복']] };   // light squat
+      }
+      const ramp = [P(4), P(3), P(2), P(1)].map(x => [x, 5]).concat([[Tn, 3]]);
+      if (l === 'squat') return { sets: ramp.concat([[P(2), 0, '하이바 스쿼트']]) };
+      if (l === 'bench') return { sets: ramp, acc: [ACC.dips] };
+      return { sets: ramp.concat([[P(2), 0, '최대한 많이']]), acc: [ACC.chin] };
+    } },
+  { name: '매드카우', prWeek: 4, weeks: 0, note: '원조 매드카우 5x5. 4주차에 넣은 5RM에 도달, 멈출 때까지 계속.',
+    days: { A: ['squat', 'bench', 'row'], B: ['squat', 'ohp', 'deadlift'], C: ['squat', 'bench', 'row'] },
+    sets(day, l, P, T, Tn) {
+      if (day === 'A') return { sets: [P(4), P(3), P(2), P(1), T].map(x => [x, 5]) };
+      if (day === 'B' && l === 'squat') return { sets: [P(4), P(3), P(2), P(2)].map(x => [x, 5]) };   // capped at A's 3rd set
+      if (day === 'B') return { sets: [P(3), P(2), P(1), T].map(x => [x, 5]) };
+      return { sets: [P(4), P(3), P(2), P(1)].map(x => [x, 5]).concat([[Tn, 3], [P(2), 8]]) };
+    } },
 ];
-// Week index w starts at 0. Each failed session for a lift (since the plan started) takes that lift's line down 10%.
-function topSet(rm, w, fails = 0, prWeek = 3) { return rm * Math.pow(1 + STEP, w - (prWeek - 1)) * Math.pow(0.9, fails); }
+// Week index w starts at 0. The week-1 top set is the 5RM taken back (prWeek - 1) weeks; later weeks grow 2.5% from it.
+// Each failed session for a lift (since the plan started) takes that lift's line down 10%.
 function planSession(cfg, n, failCounts = {}) {
   const k = n - (cfg.start || 0), w = Math.floor(k / 3), day = 'ABC'[k % 3], prog = PROGRAMS[cfg.program || 0];
-  const top = l => topSet(cfg['rm:' + l], w, failCounts[l] || 0, prog.prWeek);
-  const lifts = DAYS[day].lifts.map(l => {
-    const t = top(l);
-    let sets;
-    if (day === 'A') sets = RAMP5.map(p => [plate(t * p), 5]);
-    else if (day === 'B' && l === 'squat') sets = [0.5, 0.625, 0.75, 0.75].map(p => [plate(t * p), 5]);   // capped at A's 3rd set
-    else if (day === 'B') sets = RAMP4.map(p => [plate(t * p), 5]);
-    else sets = RAMP5.slice(0, 4).map(p => [plate(t * p), 5]).concat([[plate(t * (1 + STEP)), 3], [plate(t * 0.75), 8]]);
-    return { lift: l, sets };
+  const lifts = prog.days[day].map(l => {
+    const start = plate(cfg['rm:' + l] * Math.pow(1 / (1 + STEP), prog.prWeek - 1)), f = Math.pow(0.9, failCounts[l] || 0);
+    const T = plate(plate(start * Math.pow(1 + STEP, w)) * f), Tn = plate(plate(start * Math.pow(1 + STEP, w + 1)) * f);
+    const P = i => plate(T * (1 - INT * i));
+    const { sets, acc = [] } = prog.sets(day, l, P, T, Tn);
+    return { lift: l, sets, acc };
   });
   return { n, week: w + 1, day, lifts };
 }
@@ -245,7 +265,7 @@ function weekOf(date) { const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.
 function liftWeeks(sessions) {
   const by = {};
   for (const s of sessions) for (const x of s.sets || []) {
-    if (!x.done) continue;
+    if (!x.done || !(x.r > 0) || !LIFTS[x.lift]) continue;   // AMRAP/labelled sets and accessories carry no rep count
     const wk = weekOf(s.date), v = e1rm(x.w, x.r);
     by[wk] ||= {}; by[wk][x.lift] = Math.max(by[wk][x.lift] || 0, v);
   }
@@ -260,30 +280,35 @@ function liftWeeks(sessions) {
 // ---------- Self-check: open index.html?test ----------
 function selfTest() {
   const eq = (a, b, name) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(name + ': got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b)); };
-  const cfg = { 'rm:squat': 120, 'rm:bench': 92.5, 'rm:row': 80, 'rm:deadlift': 150, 'rm:ohp': 55, start: 0 };
-  const topOf = (n, l, f) => { const s = planSession(cfg, n, f).lifts.find(x => x.lift === l).sets; return s[s.length - 1][0]; };
-  eq(planSession(cfg, 6).week, 3, 'session 6 is week 3');
-  eq(topOf(6, 'squat'), 120, 'week 3 heavy squat top = 5RM');
-  eq(topOf(6, 'bench'), 92.5, 'week 3 heavy bench top = 5RM');
-  eq(topOf(7, 'deadlift'), 150, 'week 3 light day deadlift top = 5RM');
-  eq(planSession(cfg, 0).lifts[0].sets.map(s => s[0]), [57.5, 72.5, 85, 100, 115], 'week 1 squat ramp (120/1.025^2 = 114.2)');
-  eq(planSession(cfg, 0).lifts[0].sets.every(s => s[0] % 2.5 === 0), true, '2.5 kg plates');
-  const a = planSession(cfg, 6).lifts[0].sets, b = planSession(cfg, 7).lifts[0].sets;
-  eq(b.map(s => s[0]), [a[0][0], a[1][0], a[2][0], a[2][0]], 'light squat capped at heavy 3rd set');
-  const c = planSession(cfg, 8).lifts[0].sets;
-  eq(c.map(s => s[1]), [5, 5, 5, 5, 3, 8], 'PR day reps');
-  eq(c[4][0], plate(120 * 1.025), 'PR day triple +2.5%');
-  eq(planSession(cfg, 9).day, 'A', 'session 9 starts week 4');
-  eq(planSession({ ...cfg, start: 4 }, 4).day, 'A', 'a restarted plan starts at A');
+  // 매드게르만 = 파워게르만's Excel. Its own example (squat 160, bench 100, deadlift 190, row 100, OHP 80, all x5) and cached values:
+  const xl = { 'rm:squat': 160, 'rm:bench': 100, 'rm:row': 100, 'rm:deadlift': 190, 'rm:ohp': 80, start: 0, program: 0 };
+  const lift = (n, l, c = xl, f) => planSession(c, n, f).lifts.find(x => x.lift === l);
+  const kg = (n, l, c, f) => lift(n, l, c, f).sets.map(s => s[0]);
+  eq(kg(0, 'squat'), [75, 92.5, 110, 130, 147.5, 92.5], 'excel week 1 monday squat (+ AMRAP)');
+  eq(kg(33, 'squat'), [97.5, 120, 145, 167.5, 192.5, 120], 'excel week 12 monday squat');
+  eq(kg(1, 'deadlift'), [132.5, 155, 177.5, 182.5], 'excel week 1 wednesday deadlift');
+  eq(kg(1, 'ohp'), [47.5, 57.5, 65, 75, 47.5], 'excel week 1 wednesday OHP (+ AMRAP)');
+  eq(kg(1, 'squat'), [75, 92.5, 110, 92.5, 75], 'excel week 1 wednesday light squat');
+  eq(kg(2, 'squat'), [75, 92.5, 110, 130, 150, 110], 'excel week 1 friday squat (triple, high-bar)');
+  eq(kg(2, 'row'), [47.5, 57.5, 70, 80, 95, 70], 'excel week 1 friday row (triple, AMRAP)');
+  eq(kg(35, 'bench'), [62.5, 77.5, 92.5, 107.5, 125], 'excel week 12 friday bench');
+  eq(lift(2, 'squat').sets.map(s => s[1] || s[2]), [5, 5, 5, 5, 3, '하이바 스쿼트'], 'friday squat reps');
+  eq(lift(0, 'row').acc.map(a => a.name), ['턱걸이'], 'monday row accessory');
+  eq(planSession(xl, 1).lifts.map(x => x.lift), ['deadlift', 'ohp', 'squat'], 'wednesday order');
+  eq(kg(9, 'squat').at(4), 160, 'week 4 top = entered 5RM');
+  eq(planSession({ ...xl, start: 4 }, 4).day, 'A', 'a restarted plan starts at A');
   // fail/reset
   const sess = [{ n: 6, failed: 'squat' }, { n: 2, failed: 'bench,squat' }];
   eq(failCounts(sess, 0), { squat: 2, bench: 1 }, 'fail counts');
   eq(failCounts(sess, 3), { squat: 1 }, 'fails before a restart do not count');
-  eq(topOf(9, 'squat', { squat: 1 }), plate(120 * 1.025 * 0.9), 'a fail drops the line 10%');
+  eq(kg(9, 'squat', xl, { squat: 1 }).at(4), plate(160 * 0.9), 'a fail drops the line 10%');
+  const cfg = xl;
   // 매드카우: the 5RM arrives in week 4
   const mc = { ...cfg, program: 1 };
-  eq(planSession(mc, 9).lifts[0].sets.at(-1)[0], 120, 'madcow week 4 top = 5RM');
-  eq(planSession(mc, 0).lifts[0].sets.at(-1)[0], plate(120 / 1.025 ** 3), 'madcow week 1 starts lower');
+  eq(kg(9, 'squat', mc), [80, 100, 120, 140, 160], 'madcow week 4 top = 5RM');
+  eq(kg(1, 'squat', mc), [75, 92.5, 110, 110], 'madcow light squat capped at the 3rd set');
+  eq(planSession(mc, 1).lifts.map(x => x.lift), ['squat', 'ohp', 'deadlift'], 'madcow wednesday order');
+  eq(lift(2, 'squat', mc).sets.map(s => s[1]), [5, 5, 5, 5, 3, 8], 'madcow friday reps');
   eq(isOver({ ...cfg, start: 0 }, 35), false, 'madgerman session 36 still on'); eq(isOver({ ...cfg, start: 0 }, 36), true, 'madgerman ends after 12 weeks');
   eq(isOver({ ...mc, start: 0 }, 500), false, 'madcow runs on');
   // calendar schedule (2026-12-28 is a Monday)
@@ -296,8 +321,8 @@ function selfTest() {
   eq(schedule(sc, [{ n: 35, date: '2027-03-19' }], '2027-03-20', '2027-04-30'), [], 'nothing after 12 weeks');
   eq(numToDate(20261228), '2026-12-28', 'num to date'); eq(dateToNum('2026-12-28'), 20261228, 'date to num');
   eq(nextN([], 0), 0, 'first session'); eq(nextN([{ n: 0 }, { n: 1 }], 0), 2, 'next session'); eq(nextN([{ n: 0 }], 5), 5, 'restart');
-  eq(Math.round(e1rm(100, 5) * 100) / 100, 116.67, 'Epley'); eq(e1rm(100, 1), 100, 'single');
-  eq(plate(to5rm(100, 5)), 100, '5RM stays'); eq(plate(to5rm(110, 1)), 95, '1RM to 5RM');
+  eq(Math.round(e1rm(100, 5) * 100) / 100, 112.51, 'Brzycki'); eq(e1rm(100, 1), 100, 'single');
+  eq(Math.round(to5rm(100, 5) * 1e6) / 1e6, 100, '5RM stays'); eq(plate(to5rm(110, 1)), 97.5, '1RM to 5RM (Brzycki 97.8)');
   eq(avg7([{ date: '2026-12-20', weight: 91 }, { date: '2026-12-21', weight: 90 }, { date: '2026-12-27', weight: 89 }, { date: '2026-12-28', weight: 80 }], '2026-12-27'), 89.5, '7-day avg (12-21..12-27)');
   eq(avg7([], '2026-12-27'), null, 'no weights');
   eq(weekOf('2026-12-27'), '2026-12-21', 'sunday belongs to the week from monday'); eq(weekOf('2026-12-28'), '2026-12-28', 'monday');
@@ -306,13 +331,13 @@ function selfTest() {
     { date: '2026-12-24', sets: [{ lift: 'deadlift', w: 140, r: 5, done: true }] },
     { date: '2026-12-29', sets: [{ lift: 'squat', w: 105, r: 5, done: true }] },
   ]);
-  eq(lw.length, 2, 'two weeks'); eq(Math.round(lw[0].squat), 117, 'undone set ignored');
+  eq(lw.length, 2, 'two weeks'); eq(Math.round(lw[0].squat), 113, 'undone set ignored');
   eq(Math.round(lw[0].total), Math.round(e1rm(100, 5) + e1rm(80, 5) + e1rm(140, 5)), 'total');
   eq(Math.round(lw[1].total), Math.round(e1rm(105, 5) + e1rm(80, 5) + e1rm(140, 5)), 'total carries bench and deadlift');
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
   for (const k of ['sessions', 'body']) if (!Array.isArray(d[k])) d[k] = [];
@@ -444,10 +469,11 @@ function renderToday() {
   if (!hasPlan()) return;
   const { plan, cur } = current();
   $('sessTitle').textContent = dayLabel(plan);
-  $('sess').innerHTML = plan.lifts.map(({ lift, sets }) => `
+  $('sess').innerHTML = plan.lifts.map(({ lift, sets, acc }) => `
     <div class="card lift${cur.failed[lift] ? ' failed' : ''}">
       <div class="lift-head"><h2>${LIFTS[lift]}</h2><button data-fail="${lift}">${cur.failed[lift] ? '실패 표시됨' : '실패'}</button></div>
-      ${sets.map(([w, r], i) => `<div class="set${cur.done[lift + i] ? ' done' : ''}"><span class="w">${w} kg × ${r}</span><button class="chk" data-set="${lift + i}" aria-label="${LIFTS[lift]} ${i + 1}세트 완료">✓</button></div>`).join('')}
+      ${sets.map(([w, r, label], i) => `<div class="set${cur.done[lift + i] ? ' done' : ''}"><span class="w">${w} kg × ${r || label}</span><button class="chk" data-set="${lift + i}" aria-label="${LIFTS[lift]} ${i + 1}세트 완료">✓</button></div>`).join('')}
+      ${acc.map(a => `<div class="set${cur.done['acc:' + a.name] ? ' done' : ''}"><span class="w">${a.name}${a.note ? `<br><span class="dim">${a.note}</span>` : ''}</span><button class="chk" data-set="acc:${a.name}" aria-label="${a.name} 완료">✓</button></div>`).join('')}
     </div>`).join('');
   if (document.activeElement !== $('note')) $('note').value = cur.note;
 }
@@ -463,6 +489,8 @@ $('note').oninput = () => { const { cur } = current(); cur.note = $('note').valu
 $('finish').onclick = () => {
   const { plan, cur } = current();
   const sets = plan.lifts.flatMap(({ lift, sets }) => sets.map(([w, r], i) => ({ lift, w, r, done: !!cur.done[lift + i] })));
+  const accs = [...new Set(plan.lifts.flatMap(x => x.acc.map(a => a.name)))].map(name => ({ lift: 'acc', name, w: 0, r: 0, done: !!cur.done['acc:' + name] }));
+  sets.push(...accs);
   if (!sets.some(x => x.done) && !confirm('체크한 세트가 없어. 그래도 완료할까?')) return;
   const failed = Object.keys(cur.failed).filter(l => cur.failed[l]).join(',');
   addRow('sessions', { id: uuid(), date: todayStr(), n: plan.n, day: plan.day, sets, failed, note: cur.note.trim() });
@@ -588,7 +616,7 @@ $('rmSave').onclick = () => {
   for (const l of Object.keys(LIFTS)) {
     const w = Number($('rm-' + l).value), r = Number($('rp-' + l).value);
     if (!(w > 0 && r >= 1 && r <= 12)) return toast(`${LIFTS[l]}: 무게와 횟수(1~12)를 넣어줘`);
-    values['rm:' + l] = plate(to5rm(w, r));
+    values['rm:' + l] = Math.round(to5rm(w, r) * 10) / 10;   // kept unrounded like the Excel; plans round to 2.5 kg
   }
   if (hasPlan() && !confirm('계획을 1주차부터 새로 시작할까? 지난 기록은 남아.')) return;
   values.start = nextN(data.sessions, cfg().start);

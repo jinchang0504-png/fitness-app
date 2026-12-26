@@ -127,7 +127,10 @@ function toRow(name, o) {
   if (name === 'sessions') {
     if (!/^[ABC]$/.test(o.day)) throw new Error('bad day');
     if (!Array.isArray(o.sets) || o.sets.length > 60) throw new Error('bad sets');
-    const sets = o.sets.map(x => ({ lift: LIFTS.includes(x.lift) ? x.lift : bad('lift'), w: num(x.w, 0, 1000), r: num(x.r, 1, 50), done: !!x.done }));
+    // r 0 = a set without a rep count ("최대한 많이"); lift 'acc' = an accessory checked off by name
+    const sets = o.sets.map(x => x.lift === 'acc'
+      ? { lift: 'acc', name: String(x.name || '').slice(0, 40), w: 0, r: 0, done: !!x.done }
+      : { lift: LIFTS.includes(x.lift) ? x.lift : bad('lift'), w: num(x.w, 0, 1000), r: num(x.r, 0, 50), done: !!x.done });
     const failed = String(o.failed || '').split(',').filter(Boolean);
     if (failed.some(l => !LIFTS.includes(l))) throw new Error('bad failed');
     return [text(o.id), o.date, num(o.n, 0, 100000), o.day, JSON.stringify(sets), failed.join(','), text(o.note), now];
