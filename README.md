@@ -53,9 +53,9 @@ None set.
   - the charts;
   - offline queueing and flushing;
   - deleting a session.
+- Published (user approved, 2026-12-27): public repo https://github.com/jinchang0504-png/fitness-app, live at https://jinchang0504-png.github.io/fitness-app/. The live `?test` self-check shows TEST OK. Commits use the GitHub noreply email (repo-local git config). To update: commit and push to `main`.
 - Not yet done:
-  1. **The user's OK** to create the public repo `jinchang0504-png/fitness-app` and turn on GitHub Pages.
-  2. Google side: create the Sheet "운동", paste `Code.gs` and `appsscript.json`, set the TOKEN script property, and deploy as a web app (run as me, anyone). The user clicks the permission grant.
-  3. Make the setup link and QR, then set up the iPhone and the Tab.
-  4. The user measures their 5RMs (and does an InBody) and enters them in 설정.
+  1. Google side: create the Sheet "운동", paste `Code.gs` and `appsscript.json`, set the TOKEN script property, and deploy as a web app (run as me, anyone). The user clicks the permission grant.
+  2. Make the setup link and QR, then set up the iPhone and the Tab.
+  3. The user measures their 5RMs (and does an InBody) and enters them in 설정.
 - Not checked on a real phone yet: Add to Home Screen, the rest timer beep (iOS needs a tap first, and plays nothing in silent mode), and vibration (not on iOS).
