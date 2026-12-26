@@ -54,8 +54,23 @@ None set.
   - offline queueing and flushing;
   - deleting a session.
 - Published (user approved, 2026-12-27): public repo https://github.com/jinchang0504-png/fitness-app, live at https://jinchang0504-png.github.io/fitness-app/. The live `?test` self-check shows TEST OK. Commits use the GitHub noreply email (repo-local git config). To update: commit and push to `main`.
-- Not yet done:
-  1. Google side: create the Sheet "운동", paste `Code.gs`, set the TOKEN script property, and deploy as a web app (run as me, anyone). The user clicks the permission grant.
-  2. Make the setup link and QR, then set up the iPhone and the Tab.
-  3. The user measures their 5RMs (and does an InBody) and enters them in 설정.
+- Google side done (2026-12-27). Claude drove it in the user's Aside browser; the user clicked the permission grant.
+  - The Sheet is "운동" with an Apps Script project "운동 API". It's deployed as a web app (run as me, access: anyone) under the deployment "운동 v1", now at version 2.
+  - The URL, token and setup link are not in the repo. They're in `C:\Users\jinch\fitness-tests\` (url.txt, token.txt, setup-link.txt, setup-qr.png), which is outside OneDrive and git. The token is also in Apps Script > Project Settings > Script properties.
+  - To change Code.gs:
+    1. Paste the new code into the editor and save.
+    2. Deploy > Manage deployments > edit "운동 v1" > Version: New version.
+    - Don't make a new deployment: that changes the URL.
+  - The live checks (`fitness-tests\api_check.py`) pass:
+    - a wrong token gets `unauthorized`;
+    - add, list and delete work;
+    - adding the same id twice stores it once;
+    - Korean text round-trips;
+    - `=1+1` is stored as text;
+    - bad numbers and bad config keys are rejected.
+  - The setup link connects the live app to the real API (checked headless).
+  - Found during the live checks: Sheets turned the yyyy-mm-dd text into a date cell. Since version 2, readAll formats a non-string `date` back to yyyy-mm-dd.
+- Next:
+  1. The user scans setup-qr.png on the iPhone and the Tab, then adds the app to the home screen.
+  2. The user measures their 5RMs (and does an InBody) and enters them in 설정.
 - Not checked on a real phone yet: Add to Home Screen, the rest timer beep (iOS needs a tap first, and plays nothing in silent mode), and vibration (not on iOS).
