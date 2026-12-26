@@ -37,10 +37,10 @@ None set.
   - Pure logic (`planSession`, `failCounts`, `liftWeeks`, `avg7`) sits near the top.
   - The self-check runs at `index.html?test` and sets the tab title to TEST OK.
 - `sw.js`, `manifest.webmanifest`, icons.
-- `Code.gs` and `appsscript.json`: the Apps Script backend.
+- `Code.gs`: the Apps Script backend (`@OnlyCurrentDoc`, so it can only touch its own Sheet).
   - Sheet tabs: `sessions`, `body`, `config`.
   - Actions: `list`, `add`, `delete`, `config`.
-  - Scope: spreadsheets.currentonly only.
+
 - The end-to-end test lives outside the repo at `C:\Users\jinch\fitness-tests\e2e.py`. It runs against a mocked API in WebKit and Edge at 320, 390 and 430 px.
 
 ## Status and next steps (2026-12-27)
@@ -55,7 +55,7 @@ None set.
   - deleting a session.
 - Published (user approved, 2026-12-27): public repo https://github.com/jinchang0504-png/fitness-app, live at https://jinchang0504-png.github.io/fitness-app/. The live `?test` self-check shows TEST OK. Commits use the GitHub noreply email (repo-local git config). To update: commit and push to `main`.
 - Not yet done:
-  1. Google side: create the Sheet "운동", paste `Code.gs` and `appsscript.json`, set the TOKEN script property, and deploy as a web app (run as me, anyone). The user clicks the permission grant.
+  1. Google side: create the Sheet "운동", paste `Code.gs`, set the TOKEN script property, and deploy as a web app (run as me, anyone). The user clicks the permission grant.
   2. Make the setup link and QR, then set up the iPhone and the Tab.
   3. The user measures their 5RMs (and does an InBody) and enters them in 설정.
 - Not checked on a real phone yet: Add to Home Screen, the rest timer beep (iOS needs a tap first, and plays nothing in silent mode), and vibration (not on iOS).

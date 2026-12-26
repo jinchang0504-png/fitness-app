@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */  // limits the script to this one Sheet (spreadsheets.currentonly)
 // Workout app backend (Google Apps Script).
 // Paste this into Extensions > Apps Script of the workout Sheet.
 // Before deploying, add a Script Property named TOKEN (Project Settings > Script Properties).
