@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111418">
+<meta name="theme-color" content="#0B0B0C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="운동">
@@ -12,150 +12,230 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'">
 <title>운동</title>
 <style>
-:root { --bg: #111418; --card: #1b2027; --line: #2e3640; --ink: #e8ecf1; --dim: #8b96a3; --acc: #4fa3ff; --good: #5cc98a; --bad: #ff7a6b; }
+:root { --bg: #0B0B0C; --card: #161618; --line: #26262A; --ink: #F2F2F2; --dim: #8A8A90; --acc: #FF6B00; --acc2: #E05E00; --ok: #3DDC84; --bad: #FF3B30; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { overflow-x: clip; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
-  padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 90px); }
-h1 { font-size: 20px; margin: 4px 0 12px; }
-h2 { font-size: 16px; margin: 0 0 8px; }
-button, input, textarea { font: inherit; color: inherit; }
-button { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; min-height: 44px; }
-button.pri { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
-button.warn { color: var(--bad); }
-input, textarea { background: #0c0f12; border: 1px solid var(--line); border-radius: 8px; padding: 10px; width: 100%; min-width: 0; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.35 -apple-system, 'Apple SD Gothic Neo', system-ui, sans-serif;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 96px); }
+.num { font-family: 'SF Pro Display', 'Roboto Condensed', 'Arial Narrow', system-ui; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+h1 { font-size: 24px; margin: 0 0 12px; }
+h2 { font-size: 13px; color: var(--dim); font-weight: 700; letter-spacing: .04em; margin: 0 0 10px; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; cursor: pointer; min-height: 44px; }
+button:active { opacity: .8; }
+input, textarea { background: #0E0E10; border: 1px solid var(--line); border-radius: 12px; padding: 10px; width: 100%; min-width: 0; }
+input:focus, textarea:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+.hero { background: linear-gradient(160deg, #241306 0%, var(--card) 55%); border-color: #3A2410; }
 .row { display: flex; gap: 8px; align-items: center; }
 .row > * { flex: 1; }
-.dim { color: var(--dim); font-size: 14px; }
-.big { font-size: 26px; font-weight: 700; }
+.dim { color: var(--dim); font-size: 13px; }
+.acc-t { color: var(--acc); }
 [hidden] { display: none !important; }
-.set { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
-.set:first-of-type { border-top: 0; }
-.set .w { flex: 1; font-variant-numeric: tabular-nums; }
-.set .chk { width: 48px; flex: none; font-size: 20px; }
-.set.done .chk { background: var(--good); border-color: var(--good); color: #0c0f12; }
-.set.done .w { color: var(--dim); text-decoration: line-through; }
-.lift-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.lift-head button { min-height: 36px; padding: 6px 10px; font-size: 14px; }
-.lift.failed .lift-head button { background: var(--bad); border-color: var(--bad); color: #0c0f12; }
-nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 10px); display: flex; gap: 4px;
-  background: #1b2027ee; border: 1px solid var(--line); border-radius: 18px; padding: 4px; }
-nav button { border: 0; background: none; min-width: 84px; }
-nav button.on { background: var(--acc); color: #fff; }
-#timer { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 72px); display: flex; gap: 8px; align-items: center;
-  background: #24303d; border: 1px solid var(--acc); border-radius: 14px; padding: 8px 12px; }
-#timer .t { flex: 1; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-#timer.over { border-color: var(--good); background: #1d3a2a; }
-#toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); background: #2b3542; border-radius: 10px;
-  padding: 10px 14px; max-width: 90vw; z-index: 9; }
+.go { width: 100%; height: 58px; border: 0; border-radius: 16px; background: var(--acc); color: #000; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
+.go:active { background: var(--acc2); }
+.ghost { width: 100%; background: none; margin-top: 10px; }
+.tag { display: inline-block; background: var(--acc); color: #000; font-weight: 800; font-size: 12px; border-radius: 6px; padding: 2px 8px; margin-right: 6px; }
+.tag.ok { background: var(--ok); }
+.chip { font-size: 11px; font-weight: 800; border-radius: 5px; padding: 1px 6px; margin-left: 6px; white-space: nowrap; }
+.chip.f { background: #3A1512; color: var(--bad); } .chip.ok { background: #1E3B2A; color: var(--ok); }
+/* home */
+.top { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
+.top h1 { margin: 2px 0 0; font-size: 22px; }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--acc); font-weight: 800; font-size: 13px; letter-spacing: .06em; }
+.mh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; }
+.mh button { background: none; border: 0; color: var(--dim); font-size: 22px; width: 40px; min-height: 36px; padding: 0; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.cal .h { color: var(--dim); font-size: 11px; }
+.cal button { height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--dim); }
+.cal button i { font-style: normal; font-size: 10px; font-weight: 800; line-height: 12px; min-height: 12px; }
+.cal button.plan { color: var(--ink); } .cal button.plan i { color: var(--acc); }
+.cal button.done { background: #1E3B2A; color: var(--ink); } .cal button.done i { color: var(--ok); }
+.cal button.today { outline: 2px solid var(--acc); outline-offset: -2px; color: var(--ink); font-weight: 800; }
+.cal button.sel { background: #2A1A0D; }
+.cal button.done.sel { background: #24502F; }
+.cal button.out { visibility: hidden; }
+.lift-line { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); gap: 8px; }
+.lift-line:first-of-type { border-top: 0; }
+.lift-line .w { font-size: 26px; white-space: nowrap; } .lift-line .w small { font-size: 13px; color: var(--dim); font-weight: 600; margin-left: 2px; }
+/* session */
+.sh { display: flex; align-items: center; gap: 10px; }
+.sh h1 { font-size: 20px; margin: 0; flex: 1; }
+.sh button { width: 44px; padding: 0; flex: none; }
+.pace { display: flex; justify-content: space-between; font-size: 13px; color: var(--dim); margin-top: 8px; }
+.prog { height: 6px; border-radius: 3px; background: var(--line); margin: 6px 0 12px; overflow: hidden; }
+.prog b { display: block; height: 100%; background: var(--acc); }
+.warn { background: #2A1606; border: 1px solid #5A300C; border-radius: 14px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
+.warn button { margin-top: 8px; width: 100%; background: var(--acc); color: #000; border: 0; font-weight: 800; }
+.lh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.lh b { font-size: 17px; }
+.lh button { min-height: 34px; padding: 4px 10px; font-size: 13px; color: var(--dim); }
+.lift.failed .lh button { background: var(--bad); border-color: var(--bad); color: #000; }
+.set { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.set .i { width: 18px; color: var(--dim); font-size: 12px; text-align: center; flex: none; }
+.set .w { flex: 1; font-size: 24px; } .set .w small { font-size: 14px; color: var(--dim); font-weight: 600; }
+.set .w .lbl { font-size: 14px; color: var(--acc); font-weight: 700; font-family: inherit; }
+.chk { width: 52px; height: 44px; flex: none; border-radius: 12px; border: 2px solid var(--line); background: none; font-size: 20px; color: var(--dim); padding: 0; }
+.set.done .chk { background: var(--acc); border-color: var(--acc); color: #000; }
+.set.done .w { color: var(--dim); }
+.reps { width: 64px; height: 44px; flex: none; border: 2px solid var(--acc); color: var(--acc); text-align: center; font-size: 18px; font-weight: 800; padding: 0; }
+.set.accs { border-top: 1px dashed var(--line); color: var(--dim); }
+.set.accs .w { font-size: 15px; font-family: inherit; font-weight: 600; }
+.set.accs.skip .w { text-decoration: line-through; }
+#timer { position: fixed; left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 78px); height: 64px; border-radius: 18px; background: var(--acc); color: #000;
+  display: flex; align-items: center; padding: 0 12px 0 16px; gap: 8px; z-index: 5; }
+#timer .num { font-size: 34px; flex: 1; }
+#timer button { background: #0003; border: 0; color: #000; font-weight: 800; font-size: 13px; min-height: 40px; }
+#timer.over { background: var(--ok); }
+/* setup wizard */
+.dots { display: flex; gap: 6px; margin: 4px 0 18px; } .dots span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); } .dots span.on { background: var(--acc); }
+.wz p { color: var(--dim); margin: 0 0 14px; }
+.opt { display: block; width: 100%; text-align: left; border: 2px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 10px; background: none; }
+.opt.on { border-color: var(--acc); background: #1F1308; }
+.opt b { font-size: 18px; } .opt span { display: block; color: var(--dim); font-size: 13px; margin-top: 4px; }
+.in { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.in:first-of-type { border-top: 0; }
+.in > span:first-child { flex: 1; }
+.in input { width: 84px; text-align: right; font-size: 20px; font-weight: 800; }
+.in input.r { width: 56px; }
+.chips { display: flex; gap: 6px; }
+.chips button { flex: 1; padding: 0; min-height: 44px; }
+.chips button.on { background: var(--acc); color: #000; font-weight: 800; border-color: var(--acc); }
+.wzb { display: flex; gap: 8px; margin-top: 18px; }
+.wzb .go { margin: 0; }
+.wzb button:not(.go) { flex: 0 0 90px; }
+.goal { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px 12px; align-items: baseline; }
+.goal .h { color: var(--dim); font-size: 12px; } .goal .num { font-size: 19px; text-align: right; } .goal .wk { color: var(--acc); }
+.when { margin-top: 12px; padding: 14px; border-radius: 14px; background: #2A1606; border: 1px solid #5A300C; }
+.when .num { font-size: 24px; color: var(--acc); display: block; margin: 2px 0; }
+/* records */
+.big3 { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; gap: 4px; }
+.big3 .num { font-size: 30px; } .big3 .num.a { color: var(--acc); } .big3 .dim { font-size: 12px; }
+.bar { height: 10px; border-radius: 5px; background: var(--line); position: relative; margin: 14px 0 6px; }
+.bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--acc); }
+.bar s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.rec { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.rec:first-of-type { border-top: 0; }
+.rec .mini { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .rec .mini b { display: block; height: 100%; background: var(--acc); }
+.rec .wk { color: var(--acc); font-weight: 700; font-size: 13px; text-align: right; }
 svg text { fill: var(--dim); font-size: 10px; }
-.list > div { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); align-items: center; }
-.list > div:first-child { border-top: 0; }
-.list button { min-height: 32px; padding: 2px 10px; }
-.legend span { margin-right: 10px; font-size: 13px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
-.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cal-head h1 { margin: 4px 0 12px; text-align: center; flex: 1; }
-.cal-head button, .cal-head > span { width: 44px; flex: none; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
-.cal-dow { color: var(--dim); font-size: 13px; margin-bottom: 4px; }
-.cal-grid button { min-height: 48px; padding: 4px 0; border-radius: 10px; border: 1px solid transparent; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; }
-.cal-grid button b { font-size: 12px; min-height: 16px; line-height: 16px; padding: 0 6px; border-radius: 8px; }
-.cal-grid button.plan b { border: 1px solid var(--acc); color: var(--acc); }
-.cal-grid button.done b { background: var(--good); color: #0c0f12; }
-.cal-grid button.today { border-color: var(--dim); }
-.cal-grid button.sel { background: #24303d; border-color: var(--acc); }
-.cal-grid button.out { visibility: hidden; }
-.legend-line { margin: 10px 0 0; font-size: 13px; }
-.lg { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin: 0 4px 0 8px; }
-.lg.done { background: var(--good); } .lg.plan { border: 1px solid var(--acc); }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chips button { min-height: 40px; padding: 6px 12px; }
-.chips button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
-.lift-sum { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 15px; }
-label { display: block; font-size: 14px; color: var(--dim); margin: 8px 0 4px; }
+.hist { padding: 10px 0; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+.hist:first-child { border-top: 0; }
+.hist > div { flex: 1; min-width: 0; }
+.hist .t { display: flex; justify-content: space-between; align-items: center; }
+.hist .l { color: var(--dim); font-size: 13px; margin-top: 3px; }
+.hist .l .num { color: var(--ink); font-size: 14px; }
+.hist button, .ib button { min-height: 32px; padding: 2px 10px; flex: none; align-self: flex-start; }
+.ib { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+/* settings */
+.gt { color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: .06em; margin: 0 0 6px 6px; }
+.grp { background: var(--card); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 18px; overflow: hidden; }
+.grp details, .grp .it { border-top: 1px solid var(--line); }
+.grp > :first-child { border-top: 0; }
+.grp summary, .grp .it { display: flex; align-items: center; gap: 10px; padding: 14px; cursor: pointer; list-style: none; }
+.grp summary::-webkit-details-marker { display: none; }
+.grp summary > span:first-child, .grp .it > span:first-child { flex: 1; }
+.grp summary .v, .grp .it .v { color: var(--dim); text-align: right; }
+.grp summary::after { content: '›'; color: var(--dim); transition: transform .15s; }
+.grp details[open] summary::after { transform: rotate(90deg); }
+.grp .body { padding: 0 14px 14px; }
+.grp .it.warn-t > span:first-child { color: var(--acc); font-weight: 700; }
+label { display: block; font-size: 13px; color: var(--dim); margin: 8px 0 4px; }
+.times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 10px; }
+.times label { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.times input { width: auto; flex: 1; }
+nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 10px); display: flex; gap: 4px;
+  background: #1A1A1Dee; border: 1px solid var(--line); border-radius: 20px; padding: 5px; z-index: 4; }
+nav button { border: 0; background: none; min-width: 84px; height: 42px; min-height: 0; border-radius: 15px; color: var(--dim); }
+nav button.on { background: var(--acc); color: #000; font-weight: 800; }
+body[data-view="setup"] nav, body[data-view="sess"] nav { display: none; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); background: #2B2B30; border-radius: 12px;
+  padding: 10px 14px; max-width: 90vw; z-index: 9; }
 </style>
 </head>
-<body data-view="today">
+<body data-view="cal">
 <div id="toast" hidden role="status"></div>
 
 <section id="v-cal">
-  <div class="cal-head"><button id="calPrev" aria-label="이전 달">‹</button><h1 id="calTitle"></h1><button id="calNext" aria-label="다음 달">›</button></div>
+  <div class="top"><div><div class="brand" id="brand"></div><h1 id="today"></h1></div><span class="dim num" id="weekOf"></span></div>
   <div class="card">
-    <div class="cal-grid cal-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
-    <div class="cal-grid" id="calGrid"></div>
-    <p class="dim legend-line"><i class="lg done"></i>한 날 <i class="lg plan"></i>할 날 (A 무겁게 · B 가볍게 · C 기록 갱신)</p>
+    <div class="mh"><button id="calPrev" aria-label="이전 달">‹</button><span id="calTitle"></span><button id="calNext" aria-label="다음 달">›</button></div>
+    <div class="cal"><span class="h">일</span><span class="h">월</span><span class="h">화</span><span class="h">수</span><span class="h">목</span><span class="h">금</span><span class="h">토</span></div>
+    <div class="cal" id="calGrid"></div>
   </div>
   <div class="card" id="dayCard"></div>
-  <div class="card">
-    <h2>아침 체중</h2>
-    <div class="row"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="kg"><button id="wSave" style="flex:none">저장</button></div>
-    <div id="wAvg" class="dim" style="margin-top:6px"></div>
-  </div>
   <div id="unsent" class="dim"></div>
 </section>
 
 <section id="v-sess" hidden>
-  <div class="cal-head"><button id="sessBack" aria-label="달력으로">‹</button><h1 id="sessTitle"></h1><span></span></div>
+  <div class="sh"><button id="sessBack" aria-label="달력으로">‹</button><h1 id="sessTitle"></h1><span class="dim num" id="sessCount"></span></div>
+  <div class="pace"><span id="paceLeft"></span><span id="paceEnd"></span></div>
+  <div class="prog"><b id="progBar"></b></div>
+  <div id="paceWarn"></div>
   <div id="sess"></div>
   <div class="card">
-    <label for="note">메모 (보조운동 등)</label>
+    <label for="note" style="margin-top:0">메모</label>
     <textarea id="note" rows="2"></textarea>
-    <div class="row" style="margin-top:10px"><button id="finish" class="pri">세션 완료</button></div>
+    <button id="finish" class="go">세션 완료</button>
   </div>
 </section>
 
 <section id="v-log" hidden>
-  <h1>기록</h1>
-  <div class="card"><h2>추정 1RM (주별 최고)</h2><div id="liftChart"></div></div>
-  <div class="card"><h2>체중</h2><div id="weightChart"></div></div>
-  <div class="card">
-    <h2>인바디</h2>
-    <div class="row">
+  <h1>490 복귀</h1>
+  <div id="goalCard"></div>
+  <div class="card"><h2>종목별 · 예전 기록까지</h2><div id="goalLifts"></div></div>
+  <div class="card"><h2>3대 추정 1RM</h2><div id="chart"></div></div>
+  <div class="card"><h2>지난 운동</h2><div id="sessList"></div></div>
+  <div class="card"><h2>인바디</h2>
+    <div id="ibList"></div>
+    <div class="row" style="margin-top:8px">
       <div><label for="ibW">체중</label><input id="ibW" type="number" inputmode="decimal" step="0.1"></div>
       <div><label for="ibM">골격근</label><input id="ibM" type="number" inputmode="decimal" step="0.1"></div>
       <div><label for="ibF">체지방률 %</label><input id="ibF" type="number" inputmode="decimal" step="0.1"></div>
     </div>
-    <div class="row" style="margin-top:8px"><button id="ibSave">인바디 저장</button></div>
-    <div id="ibList" class="list" style="margin-top:8px"></div>
+    <button id="ibSave" class="ghost">인바디 추가</button>
   </div>
-  <div class="card"><h2>지난 세션</h2><div id="sessList" class="list"></div></div>
 </section>
 
 <section id="v-set" hidden>
   <h1>설정</h1>
-  <div class="card">
-    <h2>프로그램</h2>
-    <div class="chips" id="progChips"></div>
-    <p class="dim" id="progNote"></p>
-    <label for="startDate">시작 날짜</label><input id="startDate" type="date">
-    <h2 style="margin-top:14px">5RM</h2>
-    <p class="dim">지금 5회 할 수 있는 무게. 4주차에 이 무게에 도달하도록 짜여. 오래 쉬었으면 조금 낮게 넣어. 1회 기록만 알면 횟수를 1로.</p>
-    <div id="rmForm"></div>
-    <div class="row" style="margin-top:10px"><button id="rmSave" class="pri">계획 새로 시작</button></div>
-    <p class="dim" id="rmNote"></p>
+  <div class="gt">프로그램</div>
+  <div class="grp">
+    <div class="it" id="setProg"><span id="setProgName"></span><span class="v" id="setProgV"></span></div>
+    <details><summary><span>운동 요일 · 시간</span><span class="v" id="setDaysV"></span></summary><div class="body" id="setDays"></div></details>
+    <details><summary><span>휴식 타이머</span><span class="v num" id="setRestV"></span></summary><div class="body">
+      <p class="dim" style="margin:0 0 8px">무거운 세트 기준. 가벼운 세트(제일 무거운 무게의 80% 미만)와 보조운동은 1분 30초.</p>
+      <div class="row"><input id="rest" type="number" inputmode="numeric" min="60" step="15"><span class="dim" style="flex:none">초</span><button id="restSave" style="flex:none">저장</button></div></div></details>
+    <div class="it warn-t" id="setRestart"><span>기록 다시 넣고 새로 시작</span><span class="v">›</span></div>
   </div>
-  <div class="card">
-    <h2>운동 요일 (3일)</h2>
-    <div class="chips" id="dayChips"></div>
-    <p class="dim">바꾸면 남은 일정이 새 요일로 다시 짜여. 진행은 그대로야.</p>
+  <div class="gt">목표</div>
+  <div class="grp">
+    <details><summary><span>예전 기록 (1RM)</span><span class="v num" id="setOldV"></span></summary><div class="body">
+      <div class="in"><span>스쿼트</span><input id="old-squat" type="number" inputmode="decimal" step="2.5"></div>
+      <div class="in"><span>벤치프레스</span><input id="old-bench" type="number" inputmode="decimal" step="2.5"></div>
+      <div class="in"><span>데드리프트</span><input id="old-deadlift" type="number" inputmode="decimal" step="2.5"></div>
+      <div class="in"><span>예전 골격근</span><input id="old-muscle" type="number" inputmode="decimal" step="0.1"></div>
+      <button id="oldSave" class="ghost">저장</button></div></details>
   </div>
-  <div class="card">
-    <h2>휴식 타이머</h2>
-    <div class="row"><input id="rest" type="number" inputmode="numeric" min="30" step="15"><span class="dim" style="flex:none">초</span><button id="restSave" style="flex:none">저장</button></div>
+  <div class="gt">앱</div>
+  <div class="grp">
+    <details><summary><span>운동 알림</span><span class="v" id="pushV"></span></summary><div class="body">
+      <p class="dim" style="margin:0 0 8px">운동 시작 45분 전쯤 폰 알림. 아이폰은 홈 화면에 추가한 앱에서만 돼. 구글 캘린더 '운동' 캘린더에도 일정이 들어가.</p>
+      <button id="pushOn" class="ghost" style="margin:0">이 기기에서 알림 켜기</button><p class="dim" id="pushStatus"></p></div></details>
+    <details><summary><span>구글 시트 연결</span><span class="v" id="connV"></span></summary><div class="body">
+      <label for="url">Apps Script 주소</label><input id="url" autocomplete="off">
+      <label for="token">토큰</label><input id="token" autocomplete="off">
+      <button id="test" class="ghost">연결 확인</button><p id="status" class="dim"></p></div></details>
+    <div class="it"><span>버전</span><span class="v" id="version"></span></div>
   </div>
-  <div class="card">
-    <h2>연결</h2>
-    <label for="url">Apps Script 주소</label><input id="url" autocomplete="off">
-    <label for="token">토큰</label><input id="token" autocomplete="off">
-    <div class="row" style="margin-top:10px"><button id="test">연결 확인</button></div>
-    <p id="status" class="dim"></p>
-  </div>
-  <p class="dim" id="version"></p>
 </section>
 
-<div id="timer" hidden><span class="t" id="tLeft"></span><button id="tPlus">+30초</button><button id="tStop">닫기</button></div>
+<section id="v-setup" hidden>
+  <div class="dots" id="wzDots"></div>
+  <div class="wz" id="wz"></div>
+</section>
+
+<div id="timer" hidden><span class="num" id="tLeft"></span><button id="tPlus">+30초</button><button id="tStop">닫기</button></div>
 <nav>
   <button data-view="cal" class="on">달력</button>
   <button data-view="log">기록</button>
@@ -174,9 +254,11 @@ const store = {
   set(k, v) { localStorage.setItem('fit.' + k, JSON.stringify(v)); },
   del(k) { localStorage.removeItem('fit.' + k); },
 };
+const BAR = c => `<svg width="26" height="14" viewBox="0 0 26 14" fill="${c}" aria-hidden="true"><rect x="1" y="6" width="24" height="2" rx="1"/><rect x="4" y="1" width="3" height="12" rx="1"/><rect x="19" y="1" width="3" height="12" rx="1"/><rect x="1.5" y="3.5" width="2" height="7" rx="1"/><rect x="22.5" y="3.5" width="2" height="7" rx="1"/></svg>`;
 
 // ---------- Pure logic (covered by the ?test self-check) ----------
 const LIFTS = { squat: '스쿼트', bench: '벤치프레스', row: '펜들레이 로우', deadlift: '데드리프트', ohp: '오버헤드프레스' };
+const SHORT = { squat: '스쿼트', bench: '벤치', row: '로우', deadlift: '데드', ohp: 'OHP' };
 const DAYS = { A: { name: '무겁게' }, B: { name: '가볍게' }, C: { name: '기록 갱신' } };   // lifts per day live in PROGRAMS
 const STEP = 0.025;                     // weekly increase
 const INT = 0.125;                      // weight step between ramp sets
@@ -194,7 +276,7 @@ const to5rm = (w, r) => e1rm(w, r) * (1.0278 - 0.0278 * 5);
 //  매드카우: the original Madcow 5x5 layout, running until it stalls.
 const ACC = { dips: { name: '딥스' }, chin: { name: '턱걸이', note: '세트 별로 못 할 때까지 3~4 세트' }, upright: { name: '업라이트로우', note: '10회 정도 반복 가능한 무게로 3~4 세트' } };
 const PROGRAMS = [
-  { name: '매드게르만', prWeek: 4, weeks: 12, note: '파워게르만 엑셀 그대로. 4주차에 넣은 5RM에 도달, 12주. "최대한 많이" 세트와 보조운동 포함.',
+  { name: '매드게르만', prWeek: 4, weeks: 12, note: '파워게르만 엑셀 그대로. 12주. "최대한 많이" 세트·보조운동 포함.',
     days: { A: ['squat', 'bench', 'row'], B: ['deadlift', 'ohp', 'squat'], C: ['squat', 'bench', 'row'] },
     sets(day, l, P, T, Tn) {
       const amrap = [P(3), 0, '최대한 많이'];
@@ -210,7 +292,7 @@ const PROGRAMS = [
       if (l === 'bench') return { sets: ramp, acc: [ACC.dips] };
       return { sets: ramp.concat([[P(2), 0, '최대한 많이']]), acc: [ACC.chin] };
     } },
-  { name: '매드카우', prWeek: 4, weeks: 0, note: '원조 매드카우 5x5. 4주차에 넣은 5RM에 도달, 멈출 때까지 계속.',
+  { name: '매드카우', prWeek: 4, weeks: 0, note: '원조 5x5. 4주차에 기록 도달, 멈출 때까지 계속.',
     days: { A: ['squat', 'bench', 'row'], B: ['squat', 'ohp', 'deadlift'], C: ['squat', 'bench', 'row'] },
     sets(day, l, P, T, Tn) {
       if (day === 'A') return { sets: [P(4), P(3), P(2), P(1), T].map(x => [x, 5]) };
@@ -219,13 +301,16 @@ const PROGRAMS = [
       return { sets: [P(4), P(3), P(2), P(1)].map(x => [x, 5]).concat([[Tn, 3], [P(2), 8]]) };
     } },
 ];
-// Week index w starts at 0. The week-1 top set is the 5RM taken back (prWeek - 1) weeks; later weeks grow 2.5% from it.
-// Each failed session for a lift (since the plan started) takes that lift's line down 10%.
+// Planned top set (×5) of a lift in program week w (1-based). The week-1 top is the 5RM taken back
+// (prWeek - 1) weeks; later weeks grow 2.5% from it. Each failed session for the lift takes the line down 10%.
+function topAt(cfg, l, w, fails = 0) {
+  const start = plate(cfg['rm:' + l] * Math.pow(1 / (1 + STEP), PROGRAMS[cfg.program || 0].prWeek - 1));
+  return plate(plate(start * Math.pow(1 + STEP, w - 1)) * Math.pow(0.9, fails));
+}
 function planSession(cfg, n, failCounts = {}) {
   const k = n - (cfg.start || 0), w = Math.floor(k / 3), day = 'ABC'[k % 3], prog = PROGRAMS[cfg.program || 0];
   const lifts = prog.days[day].map(l => {
-    const start = plate(cfg['rm:' + l] * Math.pow(1 / (1 + STEP), prog.prWeek - 1)), f = Math.pow(0.9, failCounts[l] || 0);
-    const T = plate(plate(start * Math.pow(1 + STEP, w)) * f), Tn = plate(plate(start * Math.pow(1 + STEP, w + 1)) * f);
+    const f = failCounts[l] || 0, T = topAt(cfg, l, w + 1, f), Tn = topAt(cfg, l, w + 2, f);
     const P = i => plate(T * (1 - INT * i));
     const { sets, acc = [] } = prog.sets(day, l, P, T, Tn);
     return { lift: l, sets, acc };
@@ -254,28 +339,59 @@ function schedule(c, sessions, today, until) {
   for (; d <= until && !isOver(c, n); d = addDays(d, 1)) if (c.days >> dow(d) & 1) out.push({ date: d, n: n++ });
   return out;
 }
-function avg7(weights, today) {
-  const from = todayStr(new Date(new Date(today) - 6 * 864e5));
-  const xs = weights.filter(b => b.date >= from && b.date <= today && b.weight > 0).map(b => b.weight);
-  return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length * 10) / 10 : null;
-}
-// Monday of the date's week, as yyyy-mm-dd
-function weekOf(date) { const d = new Date(date + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
-// Best e1RM per lift per calendar week, from completed sets. Total = squat + bench + deadlift, carrying the last known value.
-function liftWeeks(sessions) {
+// Reps a done set counts for: its target, or what was typed for "최대한 많이". Brzycki is only sensible up to ~12.
+const setReps = x => Math.min(12, x.r > 0 ? x.r : x.got > 0 ? x.got : 0);
+// Best estimated 1RM per lift per program week of the current plan, from completed sets.
+// The total (squat + bench + deadlift) carries the last known value of each lift.
+function programWeeks(sessions, start) {
   const by = {};
-  for (const s of sessions) for (const x of s.sets || []) {
-    if (!x.done || !(x.r > 0) || !LIFTS[x.lift]) continue;   // AMRAP/labelled sets and accessories carry no rep count
-    const wk = weekOf(s.date), v = e1rm(x.w, x.r);
+  for (const s of sessions) if (s.n >= start) for (const x of s.sets || []) {
+    if (!x.done || !LIFTS[x.lift] || !setReps(x)) continue;
+    const wk = Math.floor((s.n - start) / 3) + 1, v = e1rm(x.w, setReps(x));
     by[wk] ||= {}; by[wk][x.lift] = Math.max(by[wk][x.lift] || 0, v);
   }
   const last = {};
-  return Object.keys(by).sort().map(wk => {
+  return Object.keys(by).map(Number).sort((a, b) => a - b).map(wk => {
     Object.assign(last, by[wk]);
-    const total = ['squat', 'bench', 'deadlift'].every(l => last[l]) ? last.squat + last.bench + last.deadlift : null;
-    return { week: wk, ...by[wk], total };
+    return { week: wk, ...by[wk], total: BIG3.every(l => last[l]) ? BIG3.reduce((a, l) => a + last[l], 0) : null };
   });
 }
+// The way back to the old records. "Now" is the best done-set e1RM since the plan started, or the entered
+// 5RM before any session. A lift reaches its old record in the first week whose planned top ×5 (with fails)
+// gets there; week 0 = already there, null = not within the plan (12 weeks, or the next 12 for 매드카우).
+const BIG3 = ['squat', 'bench', 'deadlift'];
+const OLD_DEFAULT = { squat: 170, bench: 130, deadlift: 190 };
+function projection(c, sessions) {
+  const prog = PROGRAMS[c.program || 0], fails = failCounts(sessions, c.start);
+  const curW = Math.floor((nextN(sessions, c.start) - c.start) / 3) + 1, last = prog.weeks || curW + 11;   // 매드카우 has no end: look 12 weeks ahead
+  const old = l => c['old:' + l] || OLD_DEFAULT[l];
+  const now = {};
+  for (const l of BIG3) {
+    now[l] = e1rm(c['rm:' + l], 5);
+    for (const s of sessions) if (s.n >= c.start) for (const x of s.sets || []) if (x.done && x.lift === l && setReps(x)) now[l] = Math.max(now[l], e1rm(x.w, setReps(x)));
+  }
+  const at = (l, w) => Math.max(now[l], e1rm(topAt(c, l, w, fails[l] || 0), 5));
+  const reach = ok => { if (ok(now)) return 0; for (let w = curW; w <= last; w++) if (ok(Object.fromEntries(BIG3.map(l => [l, at(l, w)])))) return w; return null; };
+  const sum = v => BIG3.reduce((a, l) => a + v[l], 0);
+  const oldTotal = sum(Object.fromEntries(BIG3.map(l => [l, old(l)])));
+  return {
+    lifts: BIG3.map(l => ({ lift: l, now: now[l], old: old(l), week: reach(v => v[l] >= old(l)), end: at(l, last) })),
+    now: sum(now), old: oldTotal, week: reach(v => sum(v) >= oldTotal), end: BIG3.reduce((a, l) => a + at(l, last), 0), last, curW,
+  };
+}
+// Session n of program week w on the day a lift is trained (deadlift is on B, the others on A).
+const dayIndex = (c, l) => 'ABC'.split('').findIndex(d => PROGRAMS[c.program || 0].days[d].includes(l));
+const nOf = (c, w, l) => c.start + 3 * (w - 1) + dayIndex(c, l);
+// 60-minute pace. Light sets (under 80% of that lift's top today) and accessories rest 90 s; heavy sets get `rest`.
+const restFor = (x, rest) => x.acc || x.w < 0.8 * x.top ? 90 : rest;
+const paceEstimate = (items, rest) => items.reduce((s, x) => s + (x.acc ? 300 : 40 + restFor(x, rest)), 0);
+// The heavy rest that brings the session back under the budget, in 15 s steps, never below 120 s.
+function fitRest(elapsed, items, rest, budget = 3600) {
+  const heavy = items.filter(x => !x.acc && x.w >= 0.8 * x.top).length, over = elapsed + paceEstimate(items, rest) - budget;
+  if (over <= 0 || !heavy) return rest;
+  return Math.max(120, Math.floor((rest - over / heavy) / 15) * 15);
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 // ---------- Self-check: open index.html?test ----------
 function selfTest() {
@@ -297,14 +413,11 @@ function selfTest() {
   eq(planSession(xl, 1).lifts.map(x => x.lift), ['deadlift', 'ohp', 'squat'], 'wednesday order');
   eq(kg(9, 'squat').at(4), 160, 'week 4 top = entered 5RM');
   eq(planSession({ ...xl, start: 4 }, 4).day, 'A', 'a restarted plan starts at A');
-  // fail/reset
   const sess = [{ n: 6, failed: 'squat' }, { n: 2, failed: 'bench,squat' }];
   eq(failCounts(sess, 0), { squat: 2, bench: 1 }, 'fail counts');
   eq(failCounts(sess, 3), { squat: 1 }, 'fails before a restart do not count');
   eq(kg(9, 'squat', xl, { squat: 1 }).at(4), plate(160 * 0.9), 'a fail drops the line 10%');
-  const cfg = xl;
-  // 매드카우: the 5RM arrives in week 4
-  const mc = { ...cfg, program: 1 };
+  const cfg = xl, mc = { ...cfg, program: 1 };
   eq(kg(9, 'squat', mc), [80, 100, 120, 140, 160], 'madcow week 4 top = 5RM');
   eq(kg(1, 'squat', mc), [75, 92.5, 110, 110], 'madcow light squat capped at the 3rd set');
   eq(planSession(mc, 1).lifts.map(x => x.lift), ['squat', 'ohp', 'deadlift'], 'madcow wednesday order');
@@ -323,21 +436,38 @@ function selfTest() {
   eq(nextN([], 0), 0, 'first session'); eq(nextN([{ n: 0 }, { n: 1 }], 0), 2, 'next session'); eq(nextN([{ n: 0 }], 5), 5, 'restart');
   eq(Math.round(e1rm(100, 5) * 100) / 100, 112.51, 'Brzycki'); eq(e1rm(100, 1), 100, 'single');
   eq(Math.round(to5rm(100, 5) * 1e6) / 1e6, 100, '5RM stays'); eq(plate(to5rm(110, 1)), 97.5, '1RM to 5RM (Brzycki 97.8)');
-  eq(avg7([{ date: '2026-12-20', weight: 91 }, { date: '2026-12-21', weight: 90 }, { date: '2026-12-27', weight: 89 }, { date: '2026-12-28', weight: 80 }], '2026-12-27'), 89.5, '7-day avg (12-21..12-27)');
-  eq(avg7([], '2026-12-27'), null, 'no weights');
-  eq(weekOf('2026-12-27'), '2026-12-21', 'sunday belongs to the week from monday'); eq(weekOf('2026-12-28'), '2026-12-28', 'monday');
-  const lw = liftWeeks([
-    { date: '2026-12-22', sets: [{ lift: 'squat', w: 100, r: 5, done: true }, { lift: 'squat', w: 120, r: 5, done: false }, { lift: 'bench', w: 80, r: 5, done: true }] },
-    { date: '2026-12-24', sets: [{ lift: 'deadlift', w: 140, r: 5, done: true }] },
-    { date: '2026-12-29', sets: [{ lift: 'squat', w: 105, r: 5, done: true }] },
-  ]);
-  eq(lw.length, 2, 'two weeks'); eq(Math.round(lw[0].squat), 113, 'undone set ignored');
-  eq(Math.round(lw[0].total), Math.round(e1rm(100, 5) + e1rm(80, 5) + e1rm(140, 5)), 'total');
-  eq(Math.round(lw[1].total), Math.round(e1rm(105, 5) + e1rm(80, 5) + e1rm(140, 5)), 'total carries bench and deadlift');
+  // program weeks and AMRAP reps
+  const pw = programWeeks([
+    { n: 0, sets: [{ lift: 'squat', w: 100, r: 5, done: true }, { lift: 'squat', w: 120, r: 5, done: false }, { lift: 'bench', w: 80, r: 5, done: true }] },
+    { n: 1, sets: [{ lift: 'deadlift', w: 140, r: 5, done: true }, { lift: 'squat', w: 80, r: 0, got: 15, done: true }, { lift: 'acc', name: '딥스', w: 0, r: 0, done: true }] },
+    { n: 3, sets: [{ lift: 'squat', w: 105, r: 5, done: true }] },
+  ], 0);
+  eq(pw.map(x => x.week), [1, 2], 'program weeks'); eq(Math.round(pw[0].squat), Math.round(e1rm(80, 12)), 'AMRAP 80 x 15 (capped 12) beats 100 x 5; undone 120 ignored');
+  eq(Math.round(pw[0].total), Math.round(e1rm(80, 12) + e1rm(80, 5) + e1rm(140, 5)), 'total');
+  eq(Math.round(pw[1].total), Math.round(e1rm(105, 5) + e1rm(80, 5) + e1rm(140, 5)), 'total carries bench and deadlift');
+  eq(setReps({ r: 0, got: 15 }), 12, 'AMRAP reps capped at 12'); eq(setReps({ r: 0 }), 0, 'labelled set without reps');
+  // projection (the mockup example: 5RM 140 / 100 / 160, old 170 / 130 / 190)
+  const pc = { 'rm:squat': 140, 'rm:bench': 100, 'rm:row': 90, 'rm:deadlift': 160, 'rm:ohp': 65, start: 0, program: 0 };
+  const pr = projection(pc, []);
+  eq(pr.lifts.map(x => x.week), [8, 11, 7], 'weeks to the old records (bench: week 10 top 115 x5 = 129.4, just short)'); eq(pr.week, 8, 'weeks to 490');
+  eq([Math.round(pr.now), pr.old], [450, 490], 'now and old totals');
+  eq(projection({ ...pc, 'old:bench': 100 }, []).lifts[1].week, 0, 'already there');
+  eq(projection(pc, [{ n: 0, failed: 'squat', sets: [] }]).lifts[0].week, 12, 'a fail pushes the squat back to week 12');
+  eq(projection(pc, [{ n: 0, failed: 'deadlift', sets: [] }]).lifts[2].week, 11, 'a fail pushes the deadlift back');
+  eq(projection({ ...pc, 'rm:bench': 80 }, []).lifts[1].week, null, 'not within 12 weeks');
+  eq([nOf(pc, 8, 'squat'), nOf(pc, 7, 'deadlift')], [21, 19], 'session of a week');
+  // pace
+  const it = [{ w: 50, top: 100 }, { w: 100, top: 100 }, { acc: true }];
+  eq(paceEstimate(it, 180), 40 + 90 + 40 + 180 + 300, 'pace estimate');
+  eq(fitRest(0, it, 180, 3600), 180, 'fits: rest unchanged');
+  eq(fitRest(3200, it, 180, 3600), 120, 'over: heavy rest floored at 120');
+  eq(fitRest(2960, it, 180, 3600), 165, 'over by 10 s: 170 s, down to the 15 s step');
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
+// Public half of this app's own VAPID key pair; the private half lives only in Apps Script's Script Properties.
+const VAPID_PUBLIC = 'BFwkN2lD3jDrss0gmNRMvw5xz8t5Og0beePCEsfPXn7BO99rFD0rGiO2TUJh5Wjyt_cQylV6_ZJgepouvOuxM6E';
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
   for (const k of ['sessions', 'body']) if (!Array.isArray(d[k])) d[k] = [];
@@ -345,8 +475,10 @@ function normalize(d) {
   return d;
 }
 let data = normalize(store.get('cache'));
-// config values are numbers on the server; the start date is stored as yyyymmdd
-const cfg = () => { const c = { start: 0, rest: 180, program: 0, days: DEFAULT_DAYS, ...data.config }; c.startDate = numToDate(c.startDate); return c; };
+// config values are numbers on the server; the start date is stored as yyyymmdd, times as minutes from midnight
+const cfg = () => { const c = { start: 0, rest: 180, program: 0, days: DEFAULT_DAYS, oldMuscle: 47, ...data.config }; c.startDate = numToDate(c.startDate); return c; };
+const timeOf = (c, d) => c['t' + d] >= 0 ? c['t' + d] : 1140;   // default 19:00
+const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const hasPlan = () => Object.keys(LIFTS).every(l => cfg()['rm:' + l] > 0);
 
 // Errors marked `network` mean "try again later" (no signal, timeout, a Google error page instead of JSON).
@@ -364,11 +496,13 @@ async function api(body, ms = 15000) {
   return out;
 }
 
-// Every change (add, delete, config) is applied locally at once and queued, then sent in order.
+// Every change (add, delete, config, calendar queue) is applied locally at once and queued, then sent in order.
 // All actions are idempotent on the server (add ignores a known id), so resending never duplicates.
 const outbox = () => store.get('outbox', []);
 function send(body) {
-  store.set('outbox', outbox().concat({ qid: uuid(), body }));
+  // only the newest calendar queue matters
+  const keep = body.action === 'calQueue' ? outbox().filter(q => q.body.action !== 'calQueue') : outbox();
+  store.set('outbox', keep.concat({ qid: uuid(), body }));
   persist();
   return flush();
 }
@@ -402,13 +536,30 @@ async function refresh() {
     if (!Array.isArray(fresh.sessions)) throw new Error('목록을 못 받았어');
     if (outbox().length) return;           // something was added while loading; the next refresh picks it up
     data = normalize(fresh); persist();
+    if (store.get('calSent') !== todayStr()) queueCal();   // at least once a day, so the 490 line stays fresh
   } catch (e) { if (!e.network) toast('불러오기 실패: ' + e.message); }
   finally { refreshing = false; }
 }
 
-function addRow(tab, row) { data[tab].push(row); return send({ action: 'add', tab, row }); }
-function delRow(tab, id) { data[tab] = data[tab].filter(r => r.id !== id); return send({ action: 'delete', tab, id }); }
-function setCfg(values) { Object.assign(data.config, values); return send({ action: 'config', values }); }
+function addRow(tab, row) { data[tab].push(row); send({ action: 'add', tab, row }); queueCal(); }
+function delRow(tab, id) { data[tab] = data[tab].filter(r => r.id !== id); send({ action: 'delete', tab, id }); queueCal(); }
+function setCfg(values) { Object.assign(data.config, values); send({ action: 'config', values }); queueCal(); }
+
+// The next sessions, in order, for the Google Calendar "운동" and the push text. Apps Script places them on
+// training days itself (every morning too), so a missed day moves them even when the app isn't opened.
+function queueCal() {
+  if (!store.get('url') || !hasPlan()) return;
+  const c = cfg(), fails = failCounts(data.sessions, c.start), pr = projection(c, data.sessions), first = nextN(data.sessions, c.start);
+  const left = pr.week === 0 ? '490 복귀 완료!' : pr.week ? `490까지 ${pr.week - pr.curW + 1}주` : '';
+  const queue = [];
+  for (let n = first; n < first + 12 && !isOver(c, n); n++) {
+    const p = planSession(c, n, fails);
+    queue.push({ n, title: `${p.week}주차 ${p.day} ${DAYS[p.day].name}`,
+      detail: [p.lifts.map(x => `${SHORT[x.lift]} ${Math.max(...x.sets.map(s => s[0]))}`).join(' · '), left].filter(Boolean).join(' · ') });
+  }
+  store.set('calSent', todayStr());
+  send({ action: 'calQueue', queue });
+}
 
 let toastTimer;
 function toast(msg) { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 2500); }
@@ -416,8 +567,14 @@ function toast(msg) { $('toast').textContent = msg; $('toast').hidden = false; c
 // ---------- 달력 ----------
 let calMonth = todayStr().slice(0, 7), calSel = todayStr();
 const dayLabel = p => `${p.week}주차 · ${p.day} ${DAYS[p.day].name}`;
+const WD = '일월화수목금토';
+const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 function renderCal() {
-  const c = cfg(), today = todayStr();
+  const c = cfg(), today = todayStr(), prog = PROGRAMS[c.program];
+  $('brand').innerHTML = `${BAR('#FF6B00')} ${hasPlan() ? prog.name : '운동'}`;
+  $('today').textContent = `${Number(today.slice(5, 7))}월 ${Number(today.slice(8))}일 ${WD[dow(today)]}요일`;
+  const n0 = nextN(data.sessions, c.start), wk = Math.floor((n0 - c.start) / 3) + 1;
+  $('weekOf').textContent = hasPlan() ? (prog.weeks ? `${Math.min(wk, prog.weeks)}/${prog.weeks}주` : `${wk}주차`) : '';
   const [y, m] = calMonth.split('-').map(Number);
   $('calTitle').textContent = `${y}년 ${m}월`;
   const first = calMonth + '-01', last = addDays(`${m === 12 ? y + 1 : y}-${String(m % 12 + 1).padStart(2, '0')}-01`, -1);
@@ -428,31 +585,40 @@ function renderCal() {
     const { done, plan } = byDate(d);
     const tag = done.length ? done.map(s => s.day).join('') : plan ? planSession(c, plan.n).day : '';
     const cls = [done.length ? 'done' : plan ? 'plan' : '', d === today ? 'today' : '', d === calSel ? 'sel' : ''].join(' ');
-    html += `<button class="${cls}" data-date="${d}"><span>${Number(d.slice(8))}</span><b>${tag}</b></button>`;
+    html += `<button class="${cls}" data-date="${d}">${Number(d.slice(8))}<i>${tag}</i></button>`;
   }
   $('calGrid').innerHTML = html;
   // the selected day
   const { done, plan } = byDate(calSel), fails = failCounts(data.sessions, c.start);
-  const title = `<h2>${calSel === today ? '오늘 · ' : ''}${Number(calSel.slice(5, 7))}월 ${Number(calSel.slice(8))}일</h2>`;
+  const isToday = calSel === today, going = store.get('cur')?.n === n0;
+  const big = p => p.lifts.map(({ lift, sets }) => {
+    const top = sets.reduce((a, s) => s[0] > a[0] ? s : a);
+    return `<div class="lift-line"><span>${LIFTS[lift]}</span><span class="w num">${top[0]}<small>kg × ${top[1] || top[2]}</small></span></div>`;
+  }).join('') + (p.lifts.some(x => x.acc.length || x.sets.some(s => !s[1])) ? `<div class="dim" style="margin-top:6px">+ ${[...p.lifts.flatMap(x => x.sets.filter(s => s[2] === '최대한 많이').map(() => SHORT[x.lift] + ' 최대한 많이')), ...new Set(p.lifts.flatMap(x => x.acc.map(a => a.name)))].join(' · ')}</div>` : '');
+  const head = `<span class="dim">${isToday ? '오늘' : `${md(calSel)} ${WD[dow(calSel)]}`}</span>`;
   let body = done.map(s => {
     const sets = s.sets || [], ok = sets.filter(x => x.done).length;
-    return `<p>✓ ${s.day} ${DAYS[s.day]?.name || ''} · ${ok}/${sets.length}세트${s.failed ? ' · 실패: ' + s.failed.split(',').map(l => LIFTS[l] || l).join(', ') : ''}${s.note ? `<br><span class="dim">${esc(s.note)}</span>` : ''}</p>`;
+    return `<div style="margin-bottom:8px"><span class="tag ok">완료</span><span class="dim">${s.day} ${DAYS[s.day]?.name || ''} · ${ok}/${sets.length}세트${s.minutes ? ` · ${s.minutes}분` : ''}</span>${s.failed ? `<span class="chip f">실패 ${s.failed.split(',').map(l => SHORT[l] || l).join('·')}</span>` : ''}${s.note ? `<div class="dim" style="margin-top:4px">${esc(s.note)}</div>` : ''}</div>`;
   }).join('');
-  const summary = p => p.lifts.map(({ lift, sets }) => `<div class="lift-sum"><span>${LIFTS[lift]}</span><span class="dim">${sets.map(s => s[0]).join(' · ')}</span></div>`).join('');
-  const going = store.get('cur')?.n === nextN(data.sessions, c.start);
-  if (!hasPlan()) body = '<p class="dim">설정에서 프로그램과 5RM을 넣으면 일정이 생겨.</p>';
+  if (!hasPlan()) body = `<p>아직 계획이 없어.</p><button class="go" data-setup>${BAR('#000')} 시작하기</button>`;
   else if (plan) {
     const p = planSession(c, plan.n, fails);
-    body += `<p>${dayLabel(p)}</p>${summary(p)}` + (calSel === today ? `<div class="row" style="margin-top:10px"><button class="pri" data-start>${going ? '이어하기' : '시작'}</button></div>` : '');
-  } else if (calSel === today && !isOver(c, nextN(data.sessions, c.start)) && c.startDate <= today) {
-    const p = planSession(c, nextN(data.sessions, c.start), fails);
-    body += `<p class="dim">${done.length ? '오늘 운동 끝!' : '오늘은 쉬는 날.'} 다음 세션: ${dayLabel(p)}</p><div class="row"><button data-start>${going ? '이어하기' : '그래도 지금 하기'}</button></div>`;
-  } else if (c.startDate > calSel) body += `<p class="dim">시작 전 · ${Number(c.startDate.slice(5, 7))}월 ${Number(c.startDate.slice(8))}일부터 ${PROGRAMS[c.program].name}</p>`;
-  else if (!done.length) body += `<p class="dim">${isOver(c, nextN(data.sessions, c.start)) ? '12주 완료! 설정에서 새 5RM으로 다시 시작해.' : '쉬는 날'}</p>`;
-  $('dayCard').innerHTML = title + body;
+    body += `${isToday ? '<span class="tag">오늘</span>' : ''}<span class="dim">${p.week}주차 · ${hhmm(timeOf(c, dow(calSel)))}</span><h1 style="margin:8px 0 6px">${p.day} · ${DAYS[p.day].name}</h1>${big(p)}`
+      + (isToday ? `<button class="go" data-start>${BAR('#000')} ${going ? '이어하기' : '시작'}</button>` : '');
+  } else if (isToday && !isOver(c, n0) && c.startDate <= today) {
+    const nx = planned[0], p = planSession(c, n0, fails);
+    body += `<h1 style="margin:6px 0 4px;font-size:22px">${done.length ? '오늘 운동 끝!' : '쉬는 날'}</h1><div class="dim">다음: ${nx ? `${md(nx.date)} ${WD[dow(nx.date)]} · ` : ''}${p.day} ${DAYS[p.day].name} (${p.lifts.map(x => SHORT[x.lift]).join(' · ')})</div>`
+      + `<button class="ghost" data-start>${going ? '이어하기' : '그래도 지금 하기'}</button>`;
+  } else if (c.startDate > calSel) body += `<p class="dim">시작 전 · ${md(c.startDate)}부터 ${prog.name}</p>`;
+  else if (!done.length) body += `<p class="dim">${isOver(c, n0) ? '12주 완료! 설정에서 새 5RM으로 다시 시작해.' : '쉬는 날'}</p>`;
+  $('dayCard').className = 'card' + (plan || !hasPlan() ? ' hero' : '');
+  $('dayCard').innerHTML = (hasPlan() ? head : '') + `<div style="margin-top:6px">${body}</div>`;
 }
 $('calGrid').onclick = e => { const b = e.target.closest('[data-date]'); if (b) { calSel = b.dataset.date; renderCal(); } };
-$('dayCard').onclick = e => { if (e.target.closest('[data-start]')) show('sess'); };
+$('dayCard').onclick = e => {
+  if (e.target.closest('[data-start]')) { const { cur } = current(); if (!cur.startedAt) { cur.startedAt = Date.now(); store.set('cur', cur); } show('sess'); }
+  if (e.target.closest('[data-setup]')) openSetup();
+};
 const moveMonth = k => { const [y, m] = calMonth.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); calMonth = d.toISOString().slice(0, 7); renderCal(); };
 $('calPrev').onclick = () => moveMonth(-1);
 $('calNext').onclick = () => moveMonth(1);
@@ -462,59 +628,93 @@ $('calNext').onclick = () => moveMonth(1);
 function current() {
   const c = cfg(), n = nextN(data.sessions, c.start);
   let cur = store.get('cur');
-  if (!cur || cur.n !== n || cur.start !== c.start) cur = { n, start: c.start, done: {}, failed: {}, note: '' };
+  if (!cur || cur.n !== n || cur.start !== c.start) cur = { n, start: c.start, done: {}, failed: {}, got: {}, skip: false, note: '' };
+  cur.got ||= {};
   return { plan: planSession(c, n, failCounts(data.sessions, c.start)), cur };
 }
-function renderToday() {
+// Remaining work for the pace estimate: [{w, top}] per set left, {acc} per accessory left.
+function remaining(plan, cur) {
+  const out = [];
+  for (const { lift, sets, acc } of plan.lifts) {
+    const top = Math.max(...sets.map(s => s[0]));
+    sets.forEach(([w], i) => { if (!cur.done[lift + i]) out.push({ w, top }); });
+    if (!cur.skip) acc.forEach(a => { if (!cur.done['acc:' + a.name]) out.push({ acc: true }); });
+  }
+  return out;
+}
+let effRest = 180;
+function renderSess() {
   if (!hasPlan()) return;
-  const { plan, cur } = current();
+  const { plan, cur } = current(), c = cfg();
   $('sessTitle').textContent = dayLabel(plan);
+  const accs = [...new Set(plan.lifts.flatMap(x => x.acc.map(a => a.name)))];
+  const total = plan.lifts.reduce((a, x) => a + x.sets.length, 0) + (cur.skip ? 0 : accs.length);
+  const doneN = Object.keys(cur.done).filter(k => cur.done[k] && (!k.startsWith('acc:') || !cur.skip)).length;
+  $('sessCount').textContent = `${doneN}/${total}`;
+  $('progBar').style.width = (total ? doneN / total * 100 : 0) + '%';
+  // pace
+  const elapsed = cur.startedAt ? (Date.now() - cur.startedAt) / 1000 : 0, left = remaining(plan, cur);
+  effRest = fitRest(elapsed, left, c.rest);
+  const endSec = elapsed + paceEstimate(left, effRest), endAt = new Date(Date.now() + paceEstimate(left, effRest) * 1000);
+  $('paceLeft').textContent = `⏱ ${mmss(elapsed)} 경과`;
+  $('paceEnd').innerHTML = `예상 종료 ${String(endAt.getHours()).padStart(2, '0')}:${String(endAt.getMinutes()).padStart(2, '0')} (<span class="${endSec > 3600 ? 'acc-t' : ''}">${Math.round(endSec / 60)}분</span>)`;
+  const noAcc = left.filter(x => !x.acc);
+  const withSkip = elapsed + paceEstimate(noAcc, fitRest(elapsed, noAcc, c.rest));
+  let warn = '';
+  if (elapsed + paceEstimate(left, c.rest) > 3600) {
+    warn = `<div class="warn">이대로면 <b>${Math.round((elapsed + paceEstimate(left, c.rest)) / 60)}분</b>.`
+      + (effRest < c.rest ? ` 무거운 세트 휴식 <b class="num">${mmss(c.rest)} → ${mmss(effRest)}</b>로 줄였어.` : '')
+      + (!cur.skip && left.some(x => x.acc) ? ` 보조운동 빼면 <b>${Math.round(withSkip / 60)}분</b>.<button data-skip>보조운동 빼기</button>` : '') + '</div>';
+  }
+  $('paceWarn').innerHTML = warn;
   $('sess').innerHTML = plan.lifts.map(({ lift, sets, acc }) => `
     <div class="card lift${cur.failed[lift] ? ' failed' : ''}">
-      <div class="lift-head"><h2>${LIFTS[lift]}</h2><button data-fail="${lift}">${cur.failed[lift] ? '실패 표시됨' : '실패'}</button></div>
-      ${sets.map(([w, r, label], i) => `<div class="set${cur.done[lift + i] ? ' done' : ''}"><span class="w">${w} kg × ${r || label}</span><button class="chk" data-set="${lift + i}" aria-label="${LIFTS[lift]} ${i + 1}세트 완료">✓</button></div>`).join('')}
-      ${acc.map(a => `<div class="set${cur.done['acc:' + a.name] ? ' done' : ''}"><span class="w">${a.name}${a.note ? `<br><span class="dim">${a.note}</span>` : ''}</span><button class="chk" data-set="acc:${a.name}" aria-label="${a.name} 완료">✓</button></div>`).join('')}
+      <div class="lh"><b>${LIFTS[lift]}</b><button data-fail="${lift}">${cur.failed[lift] ? '실패 표시됨' : '실패'}</button></div>
+      ${sets.map(([w, r, label], i) => `<div class="set${cur.done[lift + i] ? ' done' : ''}"><span class="i">${i + 1}</span><span class="w num">${w}<small> kg × </small>${r ? `<small>${r}</small>` : `<span class="lbl">${label}</span>`}</span>`
+        + (label === '최대한 많이' ? `<input class="reps num" data-got="${lift + i}" type="number" inputmode="numeric" min="0" max="100" placeholder="회" value="${cur.got[lift + i] || ''}" aria-label="${LIFTS[lift]} 최대한 많이 횟수">`
+          : `<button class="chk" data-set="${lift + i}" aria-label="${LIFTS[lift]} ${i + 1}세트 완료">✓</button>`) + '</div>').join('')}
+      ${acc.map(a => `<div class="set accs${cur.skip ? ' skip' : ''}${cur.done['acc:' + a.name] ? ' done' : ''}"><span class="i">+</span><span class="w">${a.name}${a.note ? `<br><span class="dim">${a.note}</span>` : ''}</span>${cur.skip ? '' : `<button class="chk" data-set="acc:${a.name}" aria-label="${a.name} 완료">✓</button>`}</div>`).join('')}
     </div>`).join('');
   if (document.activeElement !== $('note')) $('note').value = cur.note;
 }
+const setOf = (plan, key) => { for (const { lift, sets } of plan.lifts) for (let i = 0; i < sets.length; i++) if (lift + i === key) return { w: sets[i][0], top: Math.max(...sets.map(s => s[0])) }; return { acc: true }; };
 $('sess').addEventListener('click', e => {
-  const { cur } = current();
+  const { plan, cur } = current();
   const s = e.target.closest('[data-set]'), f = e.target.closest('[data-fail]');
-  if (s) { const k = s.dataset.set; cur.done[k] = !cur.done[k]; if (cur.done[k]) startTimer(); }
+  if (s) { const k = s.dataset.set; cur.done[k] = !cur.done[k]; if (cur.done[k]) startTimer(restFor(setOf(plan, k), effRest)); }
   else if (f) { const l = f.dataset.fail; cur.failed[l] = !cur.failed[l]; if (cur.failed[l]) toast(`${LIFTS[l]}: 다음부터 10% 낮춰서 다시 올라가`); }
   else return;
-  store.set('cur', cur); renderToday();
+  store.set('cur', cur); renderSess();
 });
+$('sess').addEventListener('change', e => {
+  const g = e.target.closest('[data-got]'); if (!g) return;
+  const { plan, cur } = current(), v = Math.max(0, Math.min(100, Math.round(Number(g.value) || 0)));
+  cur.got[g.dataset.got] = v; cur.done[g.dataset.got] = v > 0;
+  store.set('cur', cur); renderSess(); if (v > 0) startTimer(restFor(setOf(plan, g.dataset.got), effRest));
+});
+$('paceWarn').onclick = e => { if (e.target.closest('[data-skip]')) { const { cur } = current(); cur.skip = true; store.set('cur', cur); renderSess(); toast('보조운동 뺐어'); } };
 $('note').oninput = () => { const { cur } = current(); cur.note = $('note').value; store.set('cur', cur); };
 $('finish').onclick = () => {
   const { plan, cur } = current();
-  const sets = plan.lifts.flatMap(({ lift, sets }) => sets.map(([w, r], i) => ({ lift, w, r, done: !!cur.done[lift + i] })));
-  const accs = [...new Set(plan.lifts.flatMap(x => x.acc.map(a => a.name)))].map(name => ({ lift: 'acc', name, w: 0, r: 0, done: !!cur.done['acc:' + name] }));
-  sets.push(...accs);
+  const sets = plan.lifts.flatMap(({ lift, sets }) => sets.map(([w, r], i) => ({ lift, w, r, ...(cur.got[lift + i] ? { got: cur.got[lift + i] } : {}), done: !!cur.done[lift + i] || cur.got[lift + i] > 0 })));   // reps typed = done
   if (!sets.some(x => x.done) && !confirm('체크한 세트가 없어. 그래도 완료할까?')) return;
+  const accs = cur.skip ? [] : [...new Set(plan.lifts.flatMap(x => x.acc.map(a => a.name)))].map(name => ({ lift: 'acc', name, w: 0, r: 0, done: !!cur.done['acc:' + name] }));
   const failed = Object.keys(cur.failed).filter(l => cur.failed[l]).join(',');
-  addRow('sessions', { id: uuid(), date: todayStr(), n: plan.n, day: plan.day, sets, failed, note: cur.note.trim() });
-  store.del('cur'); stopTimer(); calSel = todayStr(); calMonth = calSel.slice(0, 7); show('cal'); scrollTo(0, 0);
-  toast('세션 저장! 수고했어');
+  const minutes = cur.startedAt ? Math.max(1, Math.round((Date.now() - cur.startedAt) / 60000)) : '';
+  addRow('sessions', { id: uuid(), date: todayStr(), n: plan.n, day: plan.day, sets: sets.concat(accs), failed, note: cur.note.trim(), minutes });
+  store.del('cur'); stopTimer(); calSel = todayStr(); calMonth = calSel.slice(0, 7); show('cal');
+  toast(minutes ? `세션 저장! ${minutes}분 · 수고했어` : '세션 저장! 수고했어');
 };
 $('sessBack').onclick = () => show('cal');
-
-$('wSave').onclick = () => {
-  const v = Number($('wIn').value);
-  if (!(v > 20 && v < 300)) return toast('체중을 kg으로 넣어줘');
-  const today = todayStr(), old = data.body.find(b => b.date === today && !b.muscle);
-  if (old) delRow('body', old.id);     // one morning weight per day
-  addRow('body', { id: uuid(), date: today, weight: v, muscle: '', fat: '' });
-  $('wIn').value = ''; toast('체중 저장');
-};
+setInterval(() => { if (document.body.dataset.view === 'sess' && document.activeElement?.dataset?.got === undefined) renderSess(); }, 15000);
 
 // Rest timer: counts from an end time, so it is right after the phone sleeps or the app is in the background.
 let tEnd = 0, tTick, beeped = false;
-function startTimer(sec = cfg().rest) { tEnd = Date.now() + sec * 1000; beeped = false; $('timer').hidden = false; clearInterval(tTick); tTick = setInterval(drawTimer, 250); drawTimer(); }
+function startTimer(sec) { tEnd = Date.now() + sec * 1000; beeped = false; $('timer').hidden = false; clearInterval(tTick); tTick = setInterval(drawTimer, 250); drawTimer(); }
 function stopTimer() { clearInterval(tTick); $('timer').hidden = true; }
 function drawTimer() {
   const left = Math.round((tEnd - Date.now()) / 1000), a = Math.abs(left);
-  $('tLeft').textContent = (left < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0') + (left <= 0 ? ' 다음 세트!' : '');
+  $('tLeft').textContent = (left < 0 ? '+' : '') + mmss(a) + (left <= 0 ? ' 다음 세트!' : '');
   $('timer').classList.toggle('over', left <= 0);
   if (left <= 0 && !beeped) { beeped = true; beep(); }
 }
@@ -533,43 +733,57 @@ function beep() {
 document.addEventListener('click', () => { if (actx?.state === 'suspended') actx.resume(); }, { capture: true });
 
 // ---------- 기록 ----------
-const COLORS = { squat: '#4fa3ff', bench: '#ffb347', deadlift: '#5cc98a', total: '#e8ecf1', weight: '#8b96a3', avg: '#4fa3ff' };
-// A small line chart: series = [{ key, label, points: [[i, y]] }], xs = labels for the x axis.
-function lineChart(series, xs, unit) {
-  const ys = series.flatMap(s => s.points.map(p => p[1]));
-  if (!ys.length) return '<p class="dim">아직 기록이 없어.</p>';
-  const W = 320, H = 150, L = 34, B = 18;
-  let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 1) { lo -= 1; hi += 1; }
-  const X = i => L + (xs.length < 2 ? (W - L) / 2 : i * (W - L - 6) / (xs.length - 1));
-  const Y = v => 6 + (hi - v) * (H - B - 12) / (hi - lo);
-  const lines = series.map(s => s.points.length > 1
-    ? `<polyline fill="none" stroke="${COLORS[s.key]}" stroke-width="2" points="${s.points.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`
-    : s.points.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="${COLORS[s.key]}"/>`).join('')).join('');
-  const lab = i => xs[i] ? `<text x="${X(i)}" y="${H - 4}" text-anchor="middle">${esc(xs[i].slice(5))}</text>` : '';
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">
-    <text x="2" y="12">${Math.round(hi)}</text><text x="2" y="${H - B}">${Math.round(lo)}</text>
-    <line x1="${L}" x2="${W}" y1="${H - B + 2}" y2="${H - B + 2}" stroke="#2e3640"/>${lines}${lab(0)}${xs.length > 1 ? lab(xs.length - 1) : ''}</svg>
-    <div class="legend">${series.filter(s => s.points.length).map(s => `<span><i style="background:${COLORS[s.key]}"></i>${s.label} ${Math.round(s.points.at(-1)[1] * 10) / 10}${unit}</span>`).join('')}</div>`;
+const r1 = x => Math.round(x * 10) / 10;
+function weekDate(c, w, l) {
+  const n = nOf(c, w, l), done = data.sessions.find(s => s.n === n);
+  if (done) return done.date;
+  const today = todayStr();
+  return schedule(c, data.sessions, today, addDays(today, 500)).find(x => x.n === n)?.date || '';
+}
+const reachText = (c, w, l) => w === 0 ? '달성!' : w === null ? '12주 안엔 어려워' : `${w}주차 · ${md(weekDate(c, w, l))}`;
+function chart(c, pr) {
+  const pts = programWeeks(data.sessions, c.start).filter(x => x.total).map(x => [x.week, x.total]);
+  const fails = failCounts(data.sessions, c.start);
+  const proj = [];
+  for (let w = pr.curW; w <= pr.last; w++) proj.push([w, BIG3.reduce((a, l) => a + Math.max(pr.lifts.find(x => x.lift === l).now, e1rm(topAt(c, l, w, fails[l] || 0), 5)), 0)]);
+  if (pts.length) proj.unshift(pts.at(-1));
+  const all = [...pts, ...proj].map(p => p[1]).concat(pr.old);
+  const lo = Math.floor(Math.min(...all) / 10) * 10 - 10, hi = Math.ceil(Math.max(...all) / 10) * 10 + 10, W = 320, H = 140;
+  const X = w => 30 + (w - 1) * (W - 40) / Math.max(1, pr.last - 1), Y = v => 10 + (hi - v) * (H - 30) / (hi - lo);
+  const line = (p, a) => p.length > 1 ? `<polyline fill="none" ${a} points="${p.map(([w, v]) => X(w).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="3대 추정 1RM 그래프">
+    <line x1="30" x2="${W - 10}" y1="${Y(pr.old)}" y2="${Y(pr.old)}" stroke="#F2F2F2" stroke-dasharray="4 4" opacity=".6"/><text x="${W - 10}" y="${Y(pr.old) - 4}" text-anchor="end">예전 ${pr.old}</text>
+    ${line(proj, 'stroke="#FF6B00" stroke-dasharray="3 5" opacity=".7" stroke-width="2"')}${line(pts, 'stroke="#FF6B00" stroke-width="3"')}
+    ${pts.map(([w, v]) => `<circle cx="${X(w)}" cy="${Y(v)}" r="4" fill="#FF6B00"/>`).join('')}
+    <text x="30" y="${H - 4}" text-anchor="middle">1주</text><text x="${W - 10}" y="${H - 4}" text-anchor="end">${pr.last}주</text>
+    <text x="2" y="${Y(hi - 10) + 3}">${hi - 10}</text><text x="2" y="${Y(lo + 10) + 3}">${lo + 10}</text></svg>
+    <div class="dim">실선 = 실제 기록 · 점선 = 계획대로 갈 때</div>`;
 }
 function renderLog() {
-  const lw = liftWeeks(data.sessions);
-  const pts = k => lw.map((w, i) => [i, w[k]]).filter(p => p[1]);
-  $('liftChart').innerHTML = lineChart([
-    { key: 'squat', label: '스쿼트', points: pts('squat') }, { key: 'bench', label: '벤치', points: pts('bench') },
-    { key: 'deadlift', label: '데드', points: pts('deadlift') }], lw.map(w => w.week), 'kg')
-    + (lw.some(w => w.total) ? `<p class="dim">3대 합계 (추정 1RM): <b>${Math.round(lw.filter(w => w.total).at(-1).total)} kg</b></p>` : '');
-  const ws = data.body.filter(b => b.weight > 0).sort((a, b) => a.date < b.date ? -1 : 1).slice(-60);
-  const days = [...new Set(ws.map(b => b.date))];
-  $('weightChart').innerHTML = lineChart([
-    { key: 'weight', label: '체중', points: days.map((d, i) => [i, ws.filter(b => b.date === d).at(-1).weight]) },
-    { key: 'avg', label: '7일 평균', points: days.map((d, i) => [i, avg7(ws, d)]) }], days, 'kg');
-  const ib = data.body.filter(b => b.muscle > 0).sort((a, b) => a.date < b.date ? 1 : -1);
-  $('ibList').innerHTML = ib.map(b => `<div><span>${b.date}</span><span>${b.weight}kg · 골격근 ${b.muscle} · ${b.fat ? b.fat + '%' : '-'}</span><button data-del-body="${esc(b.id)}" aria-label="삭제">✕</button></div>`).join('');
-  const ss = data.sessions.slice().sort((a, b) => b.n - a.n).slice(0, 30);
+  const c = cfg();
+  if (!hasPlan()) { $('goalCard').innerHTML = '<div class="card dim">계획을 시작하면 여기서 490까지 거리를 보여줘.</div>'; $('goalLifts').innerHTML = $('chart').innerHTML = ''; }
+  else {
+    const pr = projection(c, data.sessions), gap = Math.max(0, pr.old - pr.now);
+    $('goalCard').innerHTML = `<div class="card hero">
+      <div class="big3"><div><div class="num">${Math.round(pr.old)}</div><div class="dim">예전</div></div><div><div class="num a">${Math.round(pr.now)}</div><div class="dim">지금 (추정 1RM)</div></div><div><div class="num">${Math.round(pr.end)}</div><div class="dim">${pr.last}주 끝 예상</div></div></div>
+      <div class="bar"><b style="width:${Math.min(100, pr.now / Math.max(pr.end, pr.old) * 100)}%"></b><s style="left:${pr.old / Math.max(pr.end, pr.old) * 100}%"></s></div>
+      <div class="when"><span class="dim">${pr.week === 0 ? '예전 기록' : '계획대로 가면 490 복귀'}</span><span class="num">${pr.week === 0 ? '돌아왔어! 🔥' : pr.week ? `${md(weekDate(c, pr.week, 'deadlift'))} (${WD[dow(weekDate(c, pr.week, 'deadlift'))]}) · ${pr.week}주차` : `${pr.last}주 안엔 어려워`}</span>
+      <span class="dim">${gap ? `${Math.round(gap)}kg 남음 · ` : ''}실패하면 날짜가 뒤로 밀려</span></div></div>`;
+    $('goalLifts').innerHTML = pr.lifts.map(x => `<div class="rec"><span>${LIFTS[x.lift]}<br><span class="dim num">${r1(x.now)} / ${x.old}</span></span><div class="mini"><b style="width:${Math.min(100, x.now / x.old * 100)}%"></b></div><span class="wk">${reachText(c, x.week, x.lift)}</span></div>`).join('');
+    $('chart').innerHTML = chart(c, pr);
+  }
+  const ss = data.sessions.slice().sort((a, b) => b.n - a.n || (a.date < b.date ? 1 : -1)).slice(0, 20);
   $('sessList').innerHTML = ss.map(s => {
-    const done = (s.sets || []).filter(x => x.done).length;
-    return `<div><span>${s.date} · ${s.day}${s.failed ? ' · 실패: ' + s.failed.split(',').map(l => LIFTS[l] || l).join(', ') : ''}<br><span class="dim">${done}/${(s.sets || []).length}세트${s.note ? ' · ' + esc(s.note) : ''}</span></span><button data-del-sess="${esc(s.id)}" aria-label="삭제">✕</button></div>`;
+    const sets = s.sets || [], ok = sets.filter(x => x.done).length;
+    const tops = Object.keys(LIFTS).map(l => { const d = sets.filter(x => x.lift === l && x.done && x.r > 0); if (!d.length) return ''; const t = d.reduce((a, x) => x.w > a.w ? x : a); return `${SHORT[l]} <span class="num">${t.w}×${t.r}</span>`; }).filter(Boolean).join(' · ');
+    const amraps = sets.filter(x => x.got > 0).map(x => `${SHORT[x.lift]} ${x.w} × <span class="num">${x.got}</span>`).join(' · ');
+    return `<div class="hist"><div><div class="t"><b>${md(s.date)} ${WD[dow(s.date)]} · ${s.day} ${DAYS[s.day]?.name || ''}</b>${s.failed ? `<span class="chip f">실패 ${s.failed.split(',').map(l => SHORT[l] || l).join('·')}</span>` : `<span class="chip ok">${ok}/${sets.length}</span>`}</div>
+      ${tops ? `<div class="l">${tops}</div>` : ''}${amraps ? `<div class="l">최대한 많이: ${amraps}</div>` : ''}${s.minutes ? `<div class="l">${s.minutes}분</div>` : ''}${s.note ? `<div class="l">"${esc(s.note)}"</div>` : ''}</div>
+      <button data-del-sess="${esc(s.id)}" aria-label="삭제">✕</button></div>`;
   }).join('') || '<p class="dim">아직 없어.</p>';
+  const ib = data.body.filter(b => b.muscle > 0).sort((a, b) => a.date < b.date ? 1 : -1);
+  $('ibList').innerHTML = ib.map(b => `<div class="ib"><span class="dim">${md(b.date)}</span><span><span class="num">${b.weight}</span>kg · 골격근 <span class="num">${b.muscle}</span>${b.fat ? ` · <span class="num">${b.fat}</span>%` : ''}</span><button data-del-body="${esc(b.id)}" aria-label="삭제">✕</button></div>`).join('')
+    + `<div class="dim" style="margin-top:6px">예전 골격근 ${c.oldMuscle}${ib.length ? ` · 지금까지 ${r1(c.oldMuscle - ib[0].muscle)}kg 남음` : ''}</div>`;
 }
 $('ibSave').onclick = () => {
   const w = Number($('ibW').value), m = Number($('ibM').value), f = $('ibF').value === '' ? '' : Number($('ibF').value);
@@ -584,47 +798,122 @@ document.addEventListener('click', e => {
   if (s && confirm('이 세션을 지울까? 계획이 한 세션 뒤로 돌아가.')) delRow('sessions', s.dataset.delSess);
 });
 
+// ---------- 처음 설정 (wizard) ----------
+// Also opened from 설정 "기록 다시 넣고 새로 시작". Nothing is saved until the last step.
+let wz = null;
+function openSetup() {
+  const c = cfg(), today = todayStr();
+  wz = { step: 0, program: c.program, rm: Object.fromEntries(Object.keys(LIFTS).map(l => [l, [c['rm:' + l] ? r1(c['rm:' + l]) : '', 5]])),
+    old: Object.fromEntries(BIG3.map(l => [l, c['old:' + l] || OLD_DEFAULT[l]])), days: c.days,
+    times: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, timeOf(c, d)])), startDate: c.startDate > today ? c.startDate : today };
+  show('setup');
+}
+const bits = x => x.toString(2).replace(/0/g, '').length;
+function wzCfg() {
+  const c = { ...cfg(), program: wz.program, days: wz.days, startDate: wz.startDate, start: nextN(data.sessions, cfg().start) };
+  for (const l of Object.keys(LIFTS)) c['rm:' + l] = Math.round(to5rm(Number(wz.rm[l][0]), Number(wz.rm[l][1])) * 10) / 10;
+  for (const l of BIG3) c['old:' + l] = Number(wz.old[l]);
+  return c;
+}
+function renderSetup() {
+  if (!wz) return openSetup();
+  $('wzDots').innerHTML = [0, 1, 2, 3].map(i => `<span class="${i <= wz.step ? 'on' : ''}"></span>`).join('');
+  const nav = (next = '다음') => `<div class="wzb">${wz.step ? '<button data-wz="-1">이전</button>' : (hasPlan() ? '<button data-wz="x">취소</button>' : '')}<button class="go" data-wz="1">${next}</button></div>`;
+  let h = '';
+  if (wz.step === 0) h = `<h1>어떤 프로그램?</h1><p>나중에 설정에서 바꿀 수 있어.</p>`
+    + PROGRAMS.map((p, i) => `<button class="opt${wz.program === i ? ' on' : ''}" data-prog="${i}"><b>${p.name}</b><span>${p.note}</span></button>`).join('') + nav();
+  if (wz.step === 1) h = `<h1>지금 5RM</h1><p>지금 5회 할 수 있는 무게. 1회만 알면 횟수를 1로.</p><div class="card">`
+    + Object.entries(LIFTS).map(([l, n]) => `<div class="in"><span>${n}</span><input class="num" data-rm="${l}" type="number" inputmode="decimal" step="2.5" placeholder="kg" value="${wz.rm[l][0]}"><span class="dim">×</span><input class="num r" data-rp="${l}" type="number" inputmode="numeric" value="${wz.rm[l][1]}"></div>`).join('')
+    + `</div><h2>목표 (예전 1RM)</h2><div class="card">` + BIG3.map(l => `<div class="in"><span>${LIFTS[l]}</span><input class="num" data-old="${l}" type="number" inputmode="decimal" step="2.5" value="${wz.old[l]}"></div>`).join('') + '</div>' + nav();
+  if (wz.step === 2) h = `<h1>언제 운동해?</h1><p>3일 고르고 시간을 정해줘. 구글 캘린더 일정과 알림에 쓰여.</p>`
+    + `<div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-dow="${d}" class="${wz.days >> d & 1 ? 'on' : ''}">${WD[d]}</button>`).join('')}</div>`
+    + `<div class="times">${[1, 2, 3, 4, 5, 6, 0].filter(d => wz.days >> d & 1).map(d => `<label>${WD[d]}<input type="time" data-time="${d}" value="${hhmm(wz.times[d])}"></label>`).join('')}</div>`
+    + `<label for="wzStart" style="margin-top:18px">시작 날짜</label><input id="wzStart" type="date" value="${wz.startDate}">` + nav();
+  if (wz.step === 3) {
+    const c = wzCfg(), pr = projection(c, []), date = w => { const today = todayStr(); return schedule(c, [], today, addDays(today, 500)).find(x => x.n === nOf(c, w, 'deadlift'))?.date || ''; };
+    const wk = x => x === 0 ? '달성' : x === null ? '—' : `${x}주차`;
+    h = `<h1>계획 완성 🔥</h1><p>${PROGRAMS[c.program].name} · ${[1, 2, 3, 4, 5, 6, 0].filter(d => c.days >> d & 1).map(d => WD[d]).join(' ')} · ${md(c.startDate)} 시작</p>
+      <div class="card"><div class="goal"><span class="h"></span><span class="h">지금 1RM</span><span class="h">예전</span><span class="h">달성</span>
+      ${pr.lifts.map(x => `<span>${SHORT[x.lift]}</span><span class="num">${r1(x.now)}</span><span class="num">${x.old}</span><span class="num wk">${wk(x.week)}</span>`).join('')}
+      <span><b>3대</b></span><span class="num">${Math.round(pr.now)}</span><span class="num">${Math.round(pr.old)}</span><span class="num wk">${wk(pr.week)}</span></div>
+      <div class="when"><span class="dim">계획대로 가면 ${Math.round(pr.old)} 복귀</span><span class="num">${pr.week ? (d => `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${WD[dow(d)]})`)(date(pr.week)) : pr.week === 0 ? '이미 넘었어!' : `${pr.last}주 안엔 어려워`}</span>
+      <span class="dim">${pr.last}주 끝엔 3대 약 ${Math.round(pr.end)}</span></div></div>
+      ${pr.lifts.filter(x => x.week === null).map(x => `<p class="dim">${LIFTS[x.lift]}: ${pr.last}주 끝엔 약 ${Math.round(x.end)}kg. 다음 사이클이 필요해.</p>`).join('')}
+      <p style="font-size:12px">매주 2.5%씩 성공한다는 가정. 실패하면 뒤로 밀리고, 근육 기억으로 더 빨리 올 수도 있어.</p>` + nav('시작하자');
+  }
+  $('wz').innerHTML = h;
+}
+function wzRead() {
+  document.querySelectorAll('[data-rm]').forEach(i => { wz.rm[i.dataset.rm][0] = i.value; });
+  document.querySelectorAll('[data-rp]').forEach(i => { wz.rm[i.dataset.rp][1] = i.value; });
+  document.querySelectorAll('[data-old]').forEach(i => { wz.old[i.dataset.old] = i.value; });
+  document.querySelectorAll('[data-time]').forEach(i => { const [h, m] = i.value.split(':').map(Number); if (h >= 0) wz.times[i.dataset.time] = h * 60 + (m || 0); });
+  if ($('wzStart')) wz.startDate = $('wzStart').value || todayStr();
+}
+$('wz').addEventListener('click', e => {
+  const p = e.target.closest('[data-prog]'), d = e.target.closest('[data-dow]'), b = e.target.closest('[data-wz]');
+  wzRead();
+  if (p) { wz.program = Number(p.dataset.prog); return renderSetup(); }
+  if (d) { const next = wz.days ^ 1 << Number(d.dataset.dow); if (bits(next) > 3) return toast('3일만 골라줘. 하나를 먼저 빼.'); wz.days = next; return renderSetup(); }
+  if (!b) return;
+  if (b.dataset.wz === 'x') { wz = null; return show('set'); }
+  if (b.dataset.wz === '-1') { wz.step--; return renderSetup(); }
+  if (wz.step === 1) {
+    for (const l of Object.keys(LIFTS)) { const w = Number(wz.rm[l][0]), r = Number(wz.rm[l][1]); if (!(w > 0 && r >= 1 && r <= 12)) return toast(`${LIFTS[l]}: 무게와 횟수(1~12)를 넣어줘`); }
+    for (const l of BIG3) if (!(Number(wz.old[l]) > 0)) return toast(`${LIFTS[l]} 예전 기록을 넣어줘`);
+  }
+  if (wz.step === 2 && bits(wz.days) !== 3) return toast('운동 요일을 3일 골라줘');
+  if (wz.step < 3) { wz.step++; return renderSetup(); }
+  // save
+  const c = wzCfg(), values = { program: c.program, days: c.days, startDate: dateToNum(c.startDate), start: c.start };
+  for (const l of Object.keys(LIFTS)) values['rm:' + l] = c['rm:' + l];
+  for (const l of BIG3) values['old:' + l] = c['old:' + l];
+  for (const d of [0, 1, 2, 3, 4, 5, 6]) values['t' + d] = wz.times[d];
+  store.del('cur'); wz = null; setCfg(values);
+  calSel = c.startDate > todayStr() ? c.startDate : todayStr(); calMonth = calSel.slice(0, 7);
+  show('cal'); toast(`${PROGRAMS[c.program].name} 시작!`);
+});
+
 // ---------- 설정 ----------
 function renderSettings() {
-  const c = cfg();
-  $('rmForm').innerHTML = Object.entries(LIFTS).map(([l, name]) => `
-    <label for="rm-${l}">${name}</label>
-    <div class="row"><input id="rm-${l}" type="number" inputmode="decimal" step="2.5" placeholder="kg" value="${c['rm:' + l] || ''}"><span class="dim" style="flex:none">×</span><input id="rp-${l}" type="number" inputmode="numeric" value="5" style="flex:0 0 64px"><span class="dim" style="flex:none">회</span></div>`).join('');
-  $('rest').value = c.rest;
-  $('rmNote').textContent = hasPlan() ? `지금 계획: ${PROGRAMS[c.program].name} ${Math.floor((nextN(data.sessions, c.start) - c.start) / 3) + 1}주차 진행 중` : '';
-  progPick ??= c.program;
-  $('progChips').innerHTML = PROGRAMS.map((p, i) => `<button data-prog="${i}" class="${i === progPick ? 'on' : ''}">${p.name}</button>`).join('');
-  $('progNote').textContent = PROGRAMS[progPick].note + (hasPlan() && progPick !== c.program ? ' "계획 새로 시작"을 눌러야 바뀌어.' : '');
-  if (!$('startDate').value) $('startDate').value = c.startDate > todayStr() ? c.startDate : todayStr();
+  const c = cfg(), prog = PROGRAMS[c.program];
+  $('setProgName').textContent = hasPlan() ? prog.name : '프로그램 없음';
+  $('setProgV').textContent = hasPlan() ? `${Math.floor((nextN(data.sessions, c.start) - c.start) / 3) + 1}${prog.weeks ? '/' + prog.weeks : ''}주 · ${md(c.startDate || todayStr())} 시작` : '';
+  const ds = [1, 2, 3, 4, 5, 6, 0].filter(d => c.days >> d & 1);
+  $('setDaysV').textContent = ds.map(d => WD[d]).join(' ');
   daysPick ??= c.days;
-  $('dayChips').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `<button data-dow="${d}" class="${daysPick >> d & 1 ? 'on' : ''}">${'일월화수목금토'[d]}</button>`).join('');
+  $('setDays').innerHTML = `<div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-dow="${d}" class="${daysPick >> d & 1 ? 'on' : ''}">${WD[d]}</button>`).join('')}</div>
+    <div class="times">${[1, 2, 3, 4, 5, 6, 0].filter(d => daysPick >> d & 1).map(d => `<label>${WD[d]}<input type="time" data-stime="${d}" value="${hhmm(timeOf(c, d))}"></label>`).join('')}</div>
+    <p class="dim">바꾸면 남은 일정이 새 요일·시간으로 다시 짜여. 진행은 그대로야.</p>`;
+  $('setRestV').textContent = mmss(c.rest); $('rest').value = c.rest;
+  $('setOldV').textContent = BIG3.map(l => c['old:' + l] || OLD_DEFAULT[l]).join(' · ');
+  for (const l of BIG3) $('old-' + l).value = c['old:' + l] || OLD_DEFAULT[l];
+  $('old-muscle').value = c.oldMuscle;
+  $('pushV').textContent = store.get('pushOn') ? '켜짐' : '꺼짐';
+  $('connV').innerHTML = store.get('url') ? '<span style="color:var(--ok)">● 연결됨</span>' : '연결 안 됨';
+  $('version').textContent = APP_VERSION;
 }
-let progPick = null, daysPick = null;
-$('progChips').onclick = e => { const b = e.target.closest('[data-prog]'); if (b) { progPick = Number(b.dataset.prog); renderSettings(); } };
-const bits = x => x.toString(2).replace(/0/g, '').length;
-$('dayChips').onclick = e => {
+let daysPick = null;
+$('setDays').addEventListener('click', e => {
   const b = e.target.closest('[data-dow]'); if (!b) return;
   const next = daysPick ^ 1 << Number(b.dataset.dow);
   if (bits(next) > 3) return toast('3일만 골라줘. 하나를 먼저 빼.');
   daysPick = next; renderSettings();
   if (bits(next) === 3 && next !== cfg().days) { setCfg({ days: next }); toast('운동 요일 저장'); }
+});
+$('setDays').addEventListener('change', e => {
+  const t = e.target.closest('[data-stime]'); if (!t || !t.value) return;
+  const [h, m] = t.value.split(':').map(Number); setCfg({ ['t' + t.dataset.stime]: h * 60 + m }); toast(`${WD[t.dataset.stime]}요일 ${t.value} 저장`);
+});
+$('setProg').onclick = () => show('cal');
+$('setRestart').onclick = () => { if (!hasPlan() || confirm('기록을 다시 넣고 1주차부터 새로 시작할까? 지난 기록은 남아.')) openSetup(); };
+$('restSave').onclick = () => { const v = Number($('rest').value); if (!(v >= 60 && v <= 600)) return toast('60~600초'); setCfg({ rest: v }); toast('저장'); };
+$('oldSave').onclick = () => {
+  const values = {};
+  for (const l of BIG3) { const v = Number($('old-' + l).value); if (!(v > 0)) return toast(`${LIFTS[l]} 예전 기록을 넣어줘`); values['old:' + l] = v; }
+  const m = Number($('old-muscle').value); if (!(m > 5 && m < 150)) return toast('예전 골격근을 kg으로'); values.oldMuscle = m;
+  setCfg(values); toast('목표 저장');
 };
-$('rmSave').onclick = () => {
-  const values = { program: progPick, startDate: dateToNum($('startDate').value || todayStr()) };
-  if (bits(daysPick) !== 3) return toast('운동 요일을 3일 골라줘');
-  values.days = daysPick;
-  for (const l of Object.keys(LIFTS)) {
-    const w = Number($('rm-' + l).value), r = Number($('rp-' + l).value);
-    if (!(w > 0 && r >= 1 && r <= 12)) return toast(`${LIFTS[l]}: 무게와 횟수(1~12)를 넣어줘`);
-    values['rm:' + l] = Math.round(to5rm(w, r) * 10) / 10;   // kept unrounded like the Excel; plans round to 2.5 kg
-  }
-  if (hasPlan() && !confirm('계획을 1주차부터 새로 시작할까? 지난 기록은 남아.')) return;
-  values.start = nextN(data.sessions, cfg().start);
-  store.del('cur'); setCfg(values);
-  calSel = numToDate(values.startDate) > todayStr() ? numToDate(values.startDate) : todayStr(); calMonth = calSel.slice(0, 7);
-  show('cal'); toast(`${PROGRAMS[values.program].name} 시작!`);
-};
-$('restSave').onclick = () => { const v = Number($('rest').value); if (!(v >= 30 && v <= 600)) return toast('30~600초'); setCfg({ rest: v }); toast('저장'); };
 $('test').onclick = async () => {
   const old = { url: store.get('url'), token: store.get('token') };
   store.set('url', $('url').value.trim()); store.set('token', $('token').value.trim());
@@ -633,33 +922,50 @@ $('test').onclick = async () => {
     const fresh = await api({ action: 'list' });
     if (!Array.isArray(fresh.sessions)) throw new Error('목록을 못 받았어');
     $('status').textContent = `✓ 연결됨 (세션 ${fresh.sessions.length}개)`;
-    refresh();
+    shareCfgWithWorker(); refresh();
   } catch (e) {
     for (const k of ['url', 'token']) old[k] ? store.set(k, old[k]) : store.del(k);   // keep the connection that worked before
     $('status').textContent = '✗ ' + e.message + (old.url ? ' · 이전 연결 유지' : '');
   }
 };
+// Push: the worker gets the text from the API, so it needs the address and token (kept in Cache Storage, which it can read).
+// ponytail: 먼지장부's worker (same origin) deletes other caches when it updates; the app re-saves this on every open,
+// and without it the push shows a generic line.
+function shareCfgWithWorker() {
+  if (!('caches' in window) || !store.get('url')) return;
+  caches.open('fit-cfg').then(c => c.put('cfg', new Response(JSON.stringify({ url: store.get('url'), token: store.get('token') })))).catch(() => {});
+}
+$('pushOn').onclick = async () => {
+  const st = $('pushStatus');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { st.textContent = '이 브라우저는 알림이 안 돼. 아이폰은 홈 화면에 추가한 앱에서 열어줘.'; return; }
+  try {
+    if (await Notification.requestPermission() !== 'granted') { st.textContent = '알림이 허용되지 않았어. 폰 설정에서 허용해줘.'; return; }
+    const reg = await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    shareCfgWithWorker();
+    await api({ action: 'pushSubscribe', sub: sub.toJSON(), ua: navigator.userAgent });
+    store.set('pushOn', 1); st.textContent = '✓ 알림 켜졌어. 운동하는 날 시작 45분 전쯤 와.'; renderSettings();
+  } catch (e) { st.textContent = '✗ ' + e.message; }
+};
 
 // ---------- Shell ----------
 function render() {
   const v = document.body.dataset.view;
-  if (v === 'sess') renderToday();
+  if (v === 'sess') renderSess();
   if (v === 'cal') renderCal();
   if (v === 'log') renderLog();
-  const avg = avg7(data.body, todayStr()), last = data.body.filter(b => b.weight > 0).sort((a, b) => a.date < b.date ? -1 : 1).at(-1);
-  $('wAvg').textContent = last ? `최근 ${last.weight}kg (${last.date.slice(5)})${avg ? ` · 7일 평균 ${avg}kg` : ''}` : '';
-  const n = outbox().length;
+  if (v === 'set') renderSettings();
+  const n = outbox().filter(q => q.body.action !== 'calQueue').length;
   $('unsent').textContent = n ? `아직 시트에 안 간 기록 ${n}건 · 연결되면 보낼게` : '';
 }
 function show(view) {
   document.body.dataset.view = view;
-  for (const v of ['cal', 'sess', 'log', 'set']) $('v-' + v).hidden = v !== view;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view || (view === 'sess' && b.dataset.view === 'cal')));
+  for (const v of ['cal', 'sess', 'log', 'set', 'setup']) $('v-' + v).hidden = v !== view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   scrollTo(0, 0);
-  if (view === 'cal') renderCal();
-  if (view === 'sess') renderToday();
-  if (view === 'log') renderLog();
-  if (view === 'set') renderSettings();
+  if (view === 'setup') renderSetup();
+  else render();
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-view]'); if (b) show(b.dataset.view); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); if (!$('timer').hidden) drawTimer(); } });
@@ -674,9 +980,10 @@ if (setup.get('url') && setup.get('token')) {
   history.replaceState(null, '', location.pathname + location.search);
   toast('설정 완료 · 연결하는 중…');
 }
+if (location.hash === '#cal') history.replaceState(null, '', location.pathname + location.search);
 $('url').value = store.get('url', ''); $('token').value = store.get('token', '');
-$('version').textContent = `버전 ${APP_VERSION}`;
-show(store.get('url') && hasPlan() ? 'cal' : 'set');
+if (hasPlan()) show('cal'); else openSetup();
+shareCfgWithWorker();
 refresh();
 // Version: bump APP_VERSION here and VERSION in sw.js together on every deploy.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
@@ -684,9 +991,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!navigator.serviceWorker.controller || reloaded) return;
-    // mid-session checks are saved, but don't yank the page while the rest timer runs
+    // mid-session checks are saved, but don't yank the page while the rest timer runs or the wizard is open
     const go = () => { if (!reloaded) { reloaded = true; location.reload(); } };
-    if ($('timer').hidden) go(); else document.addEventListener('visibilitychange', () => { if (document.hidden) go(); });
+    if ($('timer').hidden && !wz) go(); else document.addEventListener('visibilitychange', () => { if (document.hidden) go(); });
   });
 }
 </script>
