@@ -55,27 +55,55 @@ svg text { fill: var(--dim); font-size: 10px; }
 .list button { min-height: 32px; padding: 2px 10px; }
 .legend span { margin-right: 10px; font-size: 13px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-head h1 { margin: 4px 0 12px; text-align: center; flex: 1; }
+.cal-head button, .cal-head > span { width: 44px; flex: none; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-dow { color: var(--dim); font-size: 13px; margin-bottom: 4px; }
+.cal-grid button { min-height: 48px; padding: 4px 0; border-radius: 10px; border: 1px solid transparent; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; }
+.cal-grid button b { font-size: 12px; min-height: 16px; line-height: 16px; padding: 0 6px; border-radius: 8px; }
+.cal-grid button.plan b { border: 1px solid var(--acc); color: var(--acc); }
+.cal-grid button.done b { background: var(--good); color: #0c0f12; }
+.cal-grid button.today { border-color: var(--dim); }
+.cal-grid button.sel { background: #24303d; border-color: var(--acc); }
+.cal-grid button.out { visibility: hidden; }
+.legend-line { margin: 10px 0 0; font-size: 13px; }
+.lg { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin: 0 4px 0 8px; }
+.lg.done { background: var(--good); } .lg.plan { border: 1px solid var(--acc); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { min-height: 40px; padding: 6px 12px; }
+.chips button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.lift-sum { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 15px; }
 label { display: block; font-size: 14px; color: var(--dim); margin: 8px 0 4px; }
 </style>
 </head>
 <body data-view="today">
 <div id="toast" hidden role="status"></div>
 
-<section id="v-today">
-  <h1 id="sessTitle">오늘</h1>
-  <div id="noPlan" class="card" hidden>설정에서 5RM을 넣으면 12주 계획이 만들어져.</div>
-  <div id="sess"></div>
-  <div id="sessEnd" class="card" hidden>
-    <label for="note">메모 (보조운동 등)</label>
-    <textarea id="note" rows="2"></textarea>
-    <div class="row" style="margin-top:10px"><button id="finish" class="pri">세션 완료</button></div>
+<section id="v-cal">
+  <div class="cal-head"><button id="calPrev" aria-label="이전 달">‹</button><h1 id="calTitle"></h1><button id="calNext" aria-label="다음 달">›</button></div>
+  <div class="card">
+    <div class="cal-grid cal-dow"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <p class="dim legend-line"><i class="lg done"></i>한 날 <i class="lg plan"></i>할 날 (A 무겁게 · B 가볍게 · C 기록 갱신)</p>
   </div>
+  <div class="card" id="dayCard"></div>
   <div class="card">
     <h2>아침 체중</h2>
     <div class="row"><input id="wIn" type="number" inputmode="decimal" step="0.1" placeholder="kg"><button id="wSave" style="flex:none">저장</button></div>
     <div id="wAvg" class="dim" style="margin-top:6px"></div>
   </div>
   <div id="unsent" class="dim"></div>
+</section>
+
+<section id="v-sess" hidden>
+  <div class="cal-head"><button id="sessBack" aria-label="달력으로">‹</button><h1 id="sessTitle"></h1><span></span></div>
+  <div id="sess"></div>
+  <div class="card">
+    <label for="note">메모 (보조운동 등)</label>
+    <textarea id="note" rows="2"></textarea>
+    <div class="row" style="margin-top:10px"><button id="finish" class="pri">세션 완료</button></div>
+  </div>
 </section>
 
 <section id="v-log" hidden>
@@ -98,11 +126,20 @@ label { display: block; font-size: 14px; color: var(--dim); margin: 8px 0 4px; }
 <section id="v-set" hidden>
   <h1>설정</h1>
   <div class="card">
-    <h2>5RM</h2>
-    <p class="dim">5회 확실히 되는 무게. 실제 기록의 90% 정도로 넣는 게 좋아 (3주차에 이 무게에 도달해). 5회가 아니면 횟수를 바꿔 넣어.</p>
+    <h2>프로그램</h2>
+    <div class="chips" id="progChips"></div>
+    <p class="dim" id="progNote"></p>
+    <label for="startDate">시작 날짜</label><input id="startDate" type="date">
+    <h2 style="margin-top:14px">5RM</h2>
+    <p class="dim">5회 확실히 되는 무게. 실제 기록의 90% 정도로 넣는 게 좋아. 5회가 아니면 횟수를 바꿔 넣어.</p>
     <div id="rmForm"></div>
     <div class="row" style="margin-top:10px"><button id="rmSave" class="pri">계획 새로 시작</button></div>
     <p class="dim" id="rmNote"></p>
+  </div>
+  <div class="card">
+    <h2>운동 요일 (3일)</h2>
+    <div class="chips" id="dayChips"></div>
+    <p class="dim">바꾸면 남은 일정이 새 요일로 다시 짜여. 진행은 그대로야.</p>
   </div>
   <div class="card">
     <h2>휴식 타이머</h2>
@@ -120,7 +157,7 @@ label { display: block; font-size: 14px; color: var(--dim); margin: 8px 0 4px; }
 
 <div id="timer" hidden><span class="t" id="tLeft"></span><button id="tPlus">+30초</button><button id="tStop">닫기</button></div>
 <nav>
-  <button data-view="today" class="on">오늘</button>
+  <button data-view="cal" class="on">달력</button>
   <button data-view="log">기록</button>
   <button data-view="set">설정</button>
 </nav>
@@ -152,13 +189,18 @@ const plate = x => Math.max(20, Math.round(x / 2.5) * 2.5);
 const e1rm = (w, r) => r === 1 ? w : w * (1 + r / 30);           // Epley
 const to5rm = (w, r) => e1rm(w, r) / (1 + 5 / 30);
 
-// Madcow (standard formula; ponytail: match 파워게르만's Excel if the user shares it).
-// Week index w starts at 0; the top set reaches the entered 5RM in week 3 (w = 2).
-// Each failed session for a lift (since the plan started) takes that lift's line down 10%.
-function topSet(rm, w, fails = 0) { return rm * Math.pow(1 + STEP, w - 2) * Math.pow(0.9, fails); }
+// Both programs share the Madcow structure; they differ in the week the top set reaches the entered 5RM
+// and in length. ponytail: 매드게르만 is the blog post's description (5RM in week 3, 12 weeks); match
+// 파워게르만's Excel when the user shares it. 매드카우 is the original (5RM in week 4, runs until it stalls).
+const PROGRAMS = [
+  { name: '매드게르만', prWeek: 3, weeks: 12, note: '3주차에 넣은 5RM에 도달, 12주짜리.' },
+  { name: '매드카우', prWeek: 4, weeks: 0, note: '4주차에 넣은 5RM에 도달, 멈출 때까지 계속.' },
+];
+// Week index w starts at 0. Each failed session for a lift (since the plan started) takes that lift's line down 10%.
+function topSet(rm, w, fails = 0, prWeek = 3) { return rm * Math.pow(1 + STEP, w - (prWeek - 1)) * Math.pow(0.9, fails); }
 function planSession(cfg, n, failCounts = {}) {
-  const k = n - (cfg.start || 0), w = Math.floor(k / 3), day = 'ABC'[k % 3];
-  const top = l => topSet(cfg['rm:' + l], w, failCounts[l] || 0);
+  const k = n - (cfg.start || 0), w = Math.floor(k / 3), day = 'ABC'[k % 3], prog = PROGRAMS[cfg.program || 0];
+  const top = l => topSet(cfg['rm:' + l], w, failCounts[l] || 0, prog.prWeek);
   const lifts = DAYS[day].lifts.map(l => {
     const t = top(l);
     let sets;
@@ -176,6 +218,22 @@ function failCounts(sessions, start) {
   return out;
 }
 const nextN = (sessions, start) => Math.max(start, ...sessions.map(s => s.n + 1));
+const addDays = (s, k) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); };
+const dow = s => new Date(s + 'T00:00:00Z').getUTCDay();
+const numToDate = x => x ? String(x).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3') : '';
+const dateToNum = s => Number(s.replace(/-/g, ''));
+const DEFAULT_DAYS = 1 << 1 | 1 << 3 | 1 << 5;   // Mon, Wed, Fri (bit = getDay())
+const isOver = (c, n) => { const p = PROGRAMS[c.program || 0]; return !!p.weeks && n - c.start >= p.weeks * 3; };
+// Upcoming sessions placed on training days from today (or the start date) up to `until`.
+// A missed day isn't lost: the next session simply lands on the next training day, pushing the rest back.
+// If a session was already done today, the schedule continues from tomorrow.
+function schedule(c, sessions, today, until) {
+  const out = [];
+  let n = nextN(sessions, c.start), d = c.startDate > today ? c.startDate : today;
+  if (d === today && sessions.some(s => s.date === today && s.n >= c.start)) d = addDays(today, 1);
+  for (; d <= until && !isOver(c, n); d = addDays(d, 1)) if (c.days >> dow(d) & 1) out.push({ date: d, n: n++ });
+  return out;
+}
 function avg7(weights, today) {
   const from = todayStr(new Date(new Date(today) - 6 * 864e5));
   const xs = weights.filter(b => b.date >= from && b.date <= today && b.weight > 0).map(b => b.weight);
@@ -222,6 +280,21 @@ function selfTest() {
   eq(failCounts(sess, 0), { squat: 2, bench: 1 }, 'fail counts');
   eq(failCounts(sess, 3), { squat: 1 }, 'fails before a restart do not count');
   eq(topOf(9, 'squat', { squat: 1 }), plate(120 * 1.025 * 0.9), 'a fail drops the line 10%');
+  // 매드카우: the 5RM arrives in week 4
+  const mc = { ...cfg, program: 1 };
+  eq(planSession(mc, 9).lifts[0].sets.at(-1)[0], 120, 'madcow week 4 top = 5RM');
+  eq(planSession(mc, 0).lifts[0].sets.at(-1)[0], plate(120 / 1.025 ** 3), 'madcow week 1 starts lower');
+  eq(isOver({ ...cfg, start: 0 }, 35), false, 'madgerman session 36 still on'); eq(isOver({ ...cfg, start: 0 }, 36), true, 'madgerman ends after 12 weeks');
+  eq(isOver({ ...mc, start: 0 }, 500), false, 'madcow runs on');
+  // calendar schedule (2026-12-28 is a Monday)
+  const sc = { ...cfg, start: 0, days: DEFAULT_DAYS, startDate: '2026-12-28' };
+  const dates = xs => xs.map(x => x.date.slice(5) + ':' + x.n);
+  eq(dates(schedule(sc, [], '2026-12-27', '2027-01-04')), ['12-28:0', '12-30:1', '01-01:2', '01-04:3'], 'mon/wed/fri from the start date');
+  eq(dates(schedule(sc, [{ n: 0, date: '2026-12-28' }], '2026-12-31', '2027-01-04')), ['01-01:1', '01-04:2'], 'a missed wednesday pushes the plan back');
+  eq(dates(schedule(sc, [{ n: 0, date: '2026-12-28' }], '2026-12-28', '2026-12-30')), ['12-30:1'], 'done today: continue tomorrow');
+  eq(dates(schedule({ ...sc, days: 1 << 2 | 1 << 4 | 1 << 6 }, [], '2026-12-28', '2027-01-02')), ['12-29:0', '12-31:1', '01-02:2'], 'tue/thu/sat');
+  eq(schedule(sc, [{ n: 35, date: '2027-03-19' }], '2027-03-20', '2027-04-30'), [], 'nothing after 12 weeks');
+  eq(numToDate(20261228), '2026-12-28', 'num to date'); eq(dateToNum('2026-12-28'), 20261228, 'date to num');
   eq(nextN([], 0), 0, 'first session'); eq(nextN([{ n: 0 }, { n: 1 }], 0), 2, 'next session'); eq(nextN([{ n: 0 }], 5), 5, 'restart');
   eq(Math.round(e1rm(100, 5) * 100) / 100, 116.67, 'Epley'); eq(e1rm(100, 1), 100, 'single');
   eq(plate(to5rm(100, 5)), 100, '5RM stays'); eq(plate(to5rm(110, 1)), 95, '1RM to 5RM');
@@ -239,7 +312,7 @@ function selfTest() {
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
   for (const k of ['sessions', 'body']) if (!Array.isArray(d[k])) d[k] = [];
@@ -247,7 +320,8 @@ function normalize(d) {
   return d;
 }
 let data = normalize(store.get('cache'));
-const cfg = () => ({ start: 0, rest: 180, ...data.config });
+// config values are numbers on the server; the start date is stored as yyyymmdd
+const cfg = () => { const c = { start: 0, rest: 180, program: 0, days: DEFAULT_DAYS, ...data.config }; c.startDate = numToDate(c.startDate); return c; };
 const hasPlan = () => Object.keys(LIFTS).every(l => cfg()['rm:' + l] > 0);
 
 // Errors marked `network` mean "try again later" (no signal, timeout, a Google error page instead of JSON).
@@ -314,7 +388,51 @@ function setCfg(values) { Object.assign(data.config, values); return send({ acti
 let toastTimer;
 function toast(msg) { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 2500); }
 
-// ---------- 오늘 ----------
+// ---------- 달력 ----------
+let calMonth = todayStr().slice(0, 7), calSel = todayStr();
+const dayLabel = p => `${p.week}주차 · ${p.day} ${DAYS[p.day].name}`;
+function renderCal() {
+  const c = cfg(), today = todayStr();
+  const [y, m] = calMonth.split('-').map(Number);
+  $('calTitle').textContent = `${y}년 ${m}월`;
+  const first = calMonth + '-01', last = addDays(`${m === 12 ? y + 1 : y}-${String(m % 12 + 1).padStart(2, '0')}-01`, -1);
+  const planned = hasPlan() ? schedule(c, data.sessions, today, last > calSel ? last : calSel) : [];
+  const byDate = d => ({ done: data.sessions.filter(s => s.date === d), plan: planned.find(p => p.date === d) });
+  let html = '<button class="out" tabindex="-1"></button>'.repeat(dow(first));
+  for (let d = first; d <= last; d = addDays(d, 1)) {
+    const { done, plan } = byDate(d);
+    const tag = done.length ? done.map(s => s.day).join('') : plan ? planSession(c, plan.n).day : '';
+    const cls = [done.length ? 'done' : plan ? 'plan' : '', d === today ? 'today' : '', d === calSel ? 'sel' : ''].join(' ');
+    html += `<button class="${cls}" data-date="${d}"><span>${Number(d.slice(8))}</span><b>${tag}</b></button>`;
+  }
+  $('calGrid').innerHTML = html;
+  // the selected day
+  const { done, plan } = byDate(calSel), fails = failCounts(data.sessions, c.start);
+  const title = `<h2>${calSel === today ? '오늘 · ' : ''}${Number(calSel.slice(5, 7))}월 ${Number(calSel.slice(8))}일</h2>`;
+  let body = done.map(s => {
+    const sets = s.sets || [], ok = sets.filter(x => x.done).length;
+    return `<p>✓ ${s.day} ${DAYS[s.day]?.name || ''} · ${ok}/${sets.length}세트${s.failed ? ' · 실패: ' + s.failed.split(',').map(l => LIFTS[l] || l).join(', ') : ''}${s.note ? `<br><span class="dim">${esc(s.note)}</span>` : ''}</p>`;
+  }).join('');
+  const summary = p => p.lifts.map(({ lift, sets }) => `<div class="lift-sum"><span>${LIFTS[lift]}</span><span class="dim">${sets.map(s => s[0]).join(' · ')}</span></div>`).join('');
+  const going = store.get('cur')?.n === nextN(data.sessions, c.start);
+  if (!hasPlan()) body = '<p class="dim">설정에서 프로그램과 5RM을 넣으면 일정이 생겨.</p>';
+  else if (plan) {
+    const p = planSession(c, plan.n, fails);
+    body += `<p>${dayLabel(p)}</p>${summary(p)}` + (calSel === today ? `<div class="row" style="margin-top:10px"><button class="pri" data-start>${going ? '이어하기' : '시작'}</button></div>` : '');
+  } else if (calSel === today && !isOver(c, nextN(data.sessions, c.start)) && c.startDate <= today) {
+    const p = planSession(c, nextN(data.sessions, c.start), fails);
+    body += `<p class="dim">${done.length ? '오늘 운동 끝!' : '오늘은 쉬는 날.'} 다음 세션: ${dayLabel(p)}</p><div class="row"><button data-start>${going ? '이어하기' : '그래도 지금 하기'}</button></div>`;
+  } else if (c.startDate > calSel) body += `<p class="dim">시작 전 · ${Number(c.startDate.slice(5, 7))}월 ${Number(c.startDate.slice(8))}일부터 ${PROGRAMS[c.program].name}</p>`;
+  else if (!done.length) body += `<p class="dim">${isOver(c, nextN(data.sessions, c.start)) ? '12주 완료! 설정에서 새 5RM으로 다시 시작해.' : '쉬는 날'}</p>`;
+  $('dayCard').innerHTML = title + body;
+}
+$('calGrid').onclick = e => { const b = e.target.closest('[data-date]'); if (b) { calSel = b.dataset.date; renderCal(); } };
+$('dayCard').onclick = e => { if (e.target.closest('[data-start]')) show('sess'); };
+const moveMonth = k => { const [y, m] = calMonth.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); calMonth = d.toISOString().slice(0, 7); renderCal(); };
+$('calPrev').onclick = () => moveMonth(-1);
+$('calNext').onclick = () => moveMonth(1);
+
+// ---------- 세션 ----------
 // The session in progress survives closing the app.
 function current() {
   const c = cfg(), n = nextN(data.sessions, c.start);
@@ -323,10 +441,9 @@ function current() {
   return { plan: planSession(c, n, failCounts(data.sessions, c.start)), cur };
 }
 function renderToday() {
-  $('noPlan').hidden = hasPlan(); $('sessEnd').hidden = !hasPlan();
-  if (!hasPlan()) { $('sess').innerHTML = ''; $('sessTitle').textContent = '오늘'; return; }
+  if (!hasPlan()) return;
   const { plan, cur } = current();
-  $('sessTitle').textContent = `${plan.week}주차 · ${plan.day} ${DAYS[plan.day].name}`;
+  $('sessTitle').textContent = dayLabel(plan);
   $('sess').innerHTML = plan.lifts.map(({ lift, sets }) => `
     <div class="card lift${cur.failed[lift] ? ' failed' : ''}">
       <div class="lift-head"><h2>${LIFTS[lift]}</h2><button data-fail="${lift}">${cur.failed[lift] ? '실패 표시됨' : '실패'}</button></div>
@@ -349,9 +466,10 @@ $('finish').onclick = () => {
   if (!sets.some(x => x.done) && !confirm('체크한 세트가 없어. 그래도 완료할까?')) return;
   const failed = Object.keys(cur.failed).filter(l => cur.failed[l]).join(',');
   addRow('sessions', { id: uuid(), date: todayStr(), n: plan.n, day: plan.day, sets, failed, note: cur.note.trim() });
-  store.del('cur'); stopTimer(); scrollTo(0, 0);
-  toast('세션 저장! 다음 세션이 준비됐어');
+  store.del('cur'); stopTimer(); calSel = todayStr(); calMonth = calSel.slice(0, 7); show('cal'); scrollTo(0, 0);
+  toast('세션 저장! 수고했어');
 };
+$('sessBack').onclick = () => show('cal');
 
 $('wSave').onclick = () => {
   const v = Number($('wIn').value);
@@ -445,10 +563,28 @@ function renderSettings() {
     <label for="rm-${l}">${name}</label>
     <div class="row"><input id="rm-${l}" type="number" inputmode="decimal" step="2.5" placeholder="kg" value="${c['rm:' + l] || ''}"><span class="dim" style="flex:none">×</span><input id="rp-${l}" type="number" inputmode="numeric" value="5" style="flex:0 0 64px"><span class="dim" style="flex:none">회</span></div>`).join('');
   $('rest').value = c.rest;
-  $('rmNote').textContent = hasPlan() ? `지금 계획: ${Math.floor((nextN(data.sessions, c.start) - c.start) / 3) + 1}주차 진행 중` : '';
+  $('rmNote').textContent = hasPlan() ? `지금 계획: ${PROGRAMS[c.program].name} ${Math.floor((nextN(data.sessions, c.start) - c.start) / 3) + 1}주차 진행 중` : '';
+  progPick ??= c.program;
+  $('progChips').innerHTML = PROGRAMS.map((p, i) => `<button data-prog="${i}" class="${i === progPick ? 'on' : ''}">${p.name}</button>`).join('');
+  $('progNote').textContent = PROGRAMS[progPick].note + (hasPlan() && progPick !== c.program ? ' "계획 새로 시작"을 눌러야 바뀌어.' : '');
+  if (!$('startDate').value) $('startDate').value = c.startDate > todayStr() ? c.startDate : todayStr();
+  daysPick ??= c.days;
+  $('dayChips').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(d => `<button data-dow="${d}" class="${daysPick >> d & 1 ? 'on' : ''}">${'일월화수목금토'[d]}</button>`).join('');
 }
+let progPick = null, daysPick = null;
+$('progChips').onclick = e => { const b = e.target.closest('[data-prog]'); if (b) { progPick = Number(b.dataset.prog); renderSettings(); } };
+const bits = x => x.toString(2).replace(/0/g, '').length;
+$('dayChips').onclick = e => {
+  const b = e.target.closest('[data-dow]'); if (!b) return;
+  const next = daysPick ^ 1 << Number(b.dataset.dow);
+  if (bits(next) > 3) return toast('3일만 골라줘. 하나를 먼저 빼.');
+  daysPick = next; renderSettings();
+  if (bits(next) === 3 && next !== cfg().days) { setCfg({ days: next }); toast('운동 요일 저장'); }
+};
 $('rmSave').onclick = () => {
-  const values = {};
+  const values = { program: progPick, startDate: dateToNum($('startDate').value || todayStr()) };
+  if (bits(daysPick) !== 3) return toast('운동 요일을 3일 골라줘');
+  values.days = daysPick;
   for (const l of Object.keys(LIFTS)) {
     const w = Number($('rm-' + l).value), r = Number($('rp-' + l).value);
     if (!(w > 0 && r >= 1 && r <= 12)) return toast(`${LIFTS[l]}: 무게와 횟수(1~12)를 넣어줘`);
@@ -456,7 +592,9 @@ $('rmSave').onclick = () => {
   }
   if (hasPlan() && !confirm('계획을 1주차부터 새로 시작할까? 지난 기록은 남아.')) return;
   values.start = nextN(data.sessions, cfg().start);
-  store.del('cur'); setCfg(values); renderSettings(); show('today'); toast('12주 계획 시작!');
+  store.del('cur'); setCfg(values);
+  calSel = numToDate(values.startDate) > todayStr() ? numToDate(values.startDate) : todayStr(); calMonth = calSel.slice(0, 7);
+  show('cal'); toast(`${PROGRAMS[values.program].name} 시작!`);
 };
 $('restSave').onclick = () => { const v = Number($('rest').value); if (!(v >= 30 && v <= 600)) return toast('30~600초'); setCfg({ rest: v }); toast('저장'); };
 $('test').onclick = async () => {
@@ -476,8 +614,10 @@ $('test').onclick = async () => {
 
 // ---------- Shell ----------
 function render() {
-  renderToday();
-  if (document.body.dataset.view === 'log') renderLog();
+  const v = document.body.dataset.view;
+  if (v === 'sess') renderToday();
+  if (v === 'cal') renderCal();
+  if (v === 'log') renderLog();
   const avg = avg7(data.body, todayStr()), last = data.body.filter(b => b.weight > 0).sort((a, b) => a.date < b.date ? -1 : 1).at(-1);
   $('wAvg').textContent = last ? `최근 ${last.weight}kg (${last.date.slice(5)})${avg ? ` · 7일 평균 ${avg}kg` : ''}` : '';
   const n = outbox().length;
@@ -485,8 +625,11 @@ function render() {
 }
 function show(view) {
   document.body.dataset.view = view;
-  for (const v of ['today', 'log', 'set']) $('v-' + v).hidden = v !== view;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  for (const v of ['cal', 'sess', 'log', 'set']) $('v-' + v).hidden = v !== view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view || (view === 'sess' && b.dataset.view === 'cal')));
+  scrollTo(0, 0);
+  if (view === 'cal') renderCal();
+  if (view === 'sess') renderToday();
   if (view === 'log') renderLog();
   if (view === 'set') renderSettings();
 }
@@ -505,8 +648,7 @@ if (setup.get('url') && setup.get('token')) {
 }
 $('url').value = store.get('url', ''); $('token').value = store.get('token', '');
 $('version').textContent = `버전 ${APP_VERSION}`;
-show(store.get('url') && hasPlan() ? 'today' : 'set');
-render();
+show(store.get('url') && hasPlan() ? 'cal' : 'set');
 refresh();
 // Version: bump APP_VERSION here and VERSION in sw.js together on every deploy.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

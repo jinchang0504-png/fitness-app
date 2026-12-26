@@ -94,13 +94,14 @@ function readConfig() {
   return out;
 }
 
-// Only the 5RMs, the plan start and the rest time can be stored.
+// Only these keys can be stored, each within its range. startDate is yyyymmdd; days is a weekday bitmask.
+const CONFIG_MAX = { start: 100000, rest: 600, program: 1, days: 127, startDate: 99991231 };
 function setConfig(values) {
   if (!values || typeof values !== 'object') throw new Error('bad config');
-  const ok = k => k === 'start' || k === 'rest' || (k.startsWith('rm:') && LIFTS.includes(k.slice(3)));
+  const max = k => CONFIG_MAX[k] || (k.startsWith('rm:') && LIFTS.includes(k.slice(3)) ? 1000 : 0);
   for (const [k, value] of Object.entries(values)) {
     const v = Number(value);
-    if (!ok(k) || value === '' || value === null || !isFinite(v) || v < 0 || v > 100000) throw new Error('bad config');
+    if (!max(k) || value === '' || value === null || !isFinite(v) || v < 0 || v > max(k)) throw new Error('bad config');
   }
   const sh = sheet('config');
   for (const [k, value] of Object.entries(values)) {
