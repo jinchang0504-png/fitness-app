@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="운동">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; worker-src 'self'; manifest-src 'self'">
 <title>운동</title>
 <style>
 :root { color-scheme: dark; --bg: #0B0B0C; --card: #161618; --line: #26262A; --ink: #F2F2F2; --dim: #8A8A90; --acc: #FF6B00; --acc2: #E05E00; --ok: #3DDC84; --bad: #FF3B30; }
@@ -126,6 +126,7 @@ body.typing #timer { display: none; }
 .chips { display: flex; gap: 6px; }
 .chips button { flex: 1; padding: 0; min-height: 44px; }
 .chips button.on { background: var(--acc); color: #000; font-weight: 800; border-color: var(--acc); }
+.chips.tight button { min-width: 0; }
 .wzb { display: flex; gap: 8px; margin-top: 18px; }
 .wzb .go { margin: 0; }
 .wzb button:not(.go) { flex: 0 0 90px; }
@@ -154,6 +155,35 @@ svg text { fill: var(--dim); font-size: 10px; }
 .install { display: flex; gap: 10px; align-items: center; font-size: 14px; }
 .install span { flex: 1; }
 .ib { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+/* meals */
+.left { font-size: 46px; line-height: 1.05; } .left small { font-size: 17px; color: var(--dim); font-weight: 600; margin-left: 4px; }
+.left.over { color: var(--bad); }
+.bar.over b { background: var(--bad); }
+.mac { display: grid; grid-template-columns: 1fr 1fr 1fr; text-align: center; margin-top: 12px; }
+.mac .num { font-size: 20px; }
+.shoot { margin: 0; cursor: pointer; }
+.shoot:focus-within { outline: 2px solid var(--ink); }
+.shoot input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; border: 0; }
+.pv { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pv img { height: 96px; max-width: 60%; border-radius: 12px; }
+.pv span { flex: 1; }
+.wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.wrap button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrap button.on { background: var(--acc); color: #000; font-weight: 800; border-color: var(--acc); }
+.meal { padding: 6px 0 10px; border-top: 1px solid var(--line); }
+.meal:first-child { border-top: 0; }
+.mt { width: 100%; background: none; border: 0; padding: 6px 0; text-align: left; display: flex; gap: 10px; align-items: baseline; border-radius: 0; }
+.mt b { flex: 1; min-width: 0; font-size: 16px; } .mt .num { font-size: 22px; white-space: nowrap; }
+.mi { display: grid; grid-template-columns: minmax(0, 1fr) 76px 34px 58px 40px; gap: 6px; align-items: center; padding: 5px 0; }
+.mi input { text-align: right; padding: 8px; height: 40px; }
+.mi .num { text-align: right; }
+.askq { margin: 6px 0 4px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 120px; position: relative; }
+.week > div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; font-size: 11px; color: var(--dim); }
+.week b { display: block; width: 100%; border-radius: 5px 5px 0 0; background: var(--acc); }
+.week .part b { opacity: .35; }
+.week s { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--dim); }
+#toast button { margin-left: 10px; min-height: 40px; padding: 4px 12px; color: var(--acc); font-weight: 800; }
 /* settings */
 .gt { color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: .06em; margin: 0 0 6px 6px; }
 .grp { background: var(--card); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 18px; overflow: hidden; }
@@ -173,7 +203,7 @@ label { display: block; font-size: 13px; color: var(--dim); margin: 8px 0 4px; }
 .times input { width: auto; flex: 1; }
 nav { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 10px); display: flex; gap: 4px;
   background: #1A1A1D; border: 1px solid var(--line); border-radius: 20px; padding: 5px; z-index: 4; }
-nav button { border: 0; background: none; min-width: 84px; height: 42px; min-height: 0; border-radius: 15px; color: var(--dim); }
+nav button { border: 0; background: none; padding: 0 6px; min-width: min(76px, 21vw); height: 42px; min-height: 0; border-radius: 15px; color: var(--dim); }
 nav button.on { background: var(--acc); color: #000; font-weight: 800; }
 body[data-view="setup"] nav, body[data-view="sess"] nav { display: none; }
 /* iPhone home-screen app: on short pages iOS reports a viewport shorter by the status bar, so bars pinned to `bottom`
@@ -215,20 +245,39 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
   </div>
 </section>
 
+<section id="v-meal" hidden>
+  <div class="mh"><button id="mealPrev" aria-label="전날">‹</button><button class="t" id="mealTitle" title="오늘로"></button><button id="mealNext" aria-label="다음 날">›</button></div>
+  <div class="card hero" id="mealSum"></div>
+  <div class="card">
+    <div id="mealPv"></div>
+    <label class="go shoot" id="shoot">📷 사진으로 넣기<input id="mealFile" type="file" accept="image/*"></label>
+    <div class="row" style="margin-top:10px"><input id="mealText" maxlength="300" autocomplete="off" aria-label="먹은 것"><button id="mealAdd" style="flex:none">추가</button></div>
+    <details id="mealHand"><summary class="dim" style="padding:12px 0 4px;cursor:pointer">칼로리를 알면 직접 입력</summary>
+      <label for="mhName">이름</label><input id="mhName" maxlength="60" autocomplete="off">
+      <div class="row"><div><label for="mhK">kcal</label><input id="mhK" type="number" inputmode="numeric"></div><div><label for="mhC">탄</label><input id="mhC" type="number" inputmode="decimal"></div><div><label for="mhP">단</label><input id="mhP" type="number" inputmode="decimal"></div><div><label for="mhF">지</label><input id="mhF" type="number" inputmode="decimal"></div></div>
+      <button id="mhSave" class="ghost">직접 추가</button>
+    </details>
+    <div id="mealFreq"></div>
+  </div>
+  <div class="card" id="mealList"></div>
+  <div class="card"><h2>지난 7일</h2><div id="mealWeek"></div></div>
+  <div class="card" id="mealCal"></div>
+</section>
+
 <section id="v-log" hidden>
   <h1 id="goalTitle">기록</h1>
   <div id="goalCard"></div>
   <div class="card"><h2>종목별 · 예전 기록까지</h2><div id="goalLifts"></div></div>
   <div class="card"><h2>3대 추정 1RM</h2><div id="chart"></div></div>
   <div class="card"><h2>지난 운동</h2><div id="sessList"></div></div>
-  <div class="card"><h2>인바디</h2>
+  <div class="card"><h2>체중 · 인바디</h2>
     <div id="ibList"></div>
     <div class="row" style="margin-top:8px">
       <div><label for="ibW">체중</label><input id="ibW" type="number" inputmode="decimal" step="0.1"></div>
-      <div><label for="ibM">골격근</label><input id="ibM" type="number" inputmode="decimal" step="0.1"></div>
-      <div><label for="ibF">체지방률 %</label><input id="ibF" type="number" inputmode="decimal" step="0.1"></div>
+      <div><label for="ibM">골격근</label><input id="ibM" placeholder="선택" type="number" inputmode="decimal" step="0.1"></div>
+      <div><label for="ibF">체지방률 %</label><input id="ibF" placeholder="선택" type="number" inputmode="decimal" step="0.1"></div>
     </div>
-    <button id="ibSave" class="ghost">인바디 추가</button>
+    <button id="ibSave" class="ghost">추가</button>
   </div>
 </section>
 
@@ -252,10 +301,19 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
       <div class="in"><span>데드리프트</span><input id="old-deadlift" type="number" inputmode="decimal" step="2.5"></div>
       <div class="in"><span>예전 골격근</span><input id="old-muscle" type="number" inputmode="decimal" step="0.1"></div></div></details>
   </div>
+  <div class="gt">식단</div>
+  <div class="grp">
+    <details><summary><span>하루 목표</span><span class="v num" id="setKcalV"></span></summary><div class="body">
+      <div class="in"><span>칼로리</span><input id="kcalT" type="number" inputmode="numeric" step="50"></div>
+      <div class="in"><span>단백질 g</span><input id="protT" type="number" inputmode="numeric" step="5"></div></div></details>
+    <details><summary><span>기록 알림</span><span class="v" id="mealAlertV"></span></summary><div class="body">
+      <p class="dim" style="margin:0 0 8px">밤 9시 반에 그날 기록이 2개보다 적을 때만 와. 아래 폰 알림이 켜져 있어야 해.</p>
+      <button id="mealAlertBtn" class="ghost" style="margin:0"></button></div></details>
+  </div>
   <div class="gt">앱</div>
   <div class="grp">
-    <details><summary><span>운동 알림</span><span class="v" id="pushV"></span></summary><div class="body">
-      <p class="dim" style="margin:0 0 8px">운동 시작 45분 전쯤 폰 알림. 아이폰은 홈 화면에 추가한 앱에서만 돼. 구글 캘린더 '운동' 캘린더에도 일정이 들어가.</p>
+    <details><summary><span>폰 알림</span><span class="v" id="pushV"></span></summary><div class="body">
+      <p class="dim" style="margin:0 0 8px">운동 시작 45분 전쯤, 그리고 식단 기록이 빠진 날 밤에 와. 아이폰은 홈 화면에 추가한 앱에서만 돼. 구글 캘린더 '운동' 캘린더에도 일정이 들어가.</p>
       <button id="pushOn" class="ghost" style="margin:0">이 기기에서 알림 켜기</button><p class="dim" id="pushStatus"></p></div></details>
     <details><summary><span>구글 시트 연결</span><span class="v" id="connV"></span></summary><div class="body">
       <label for="url">Apps Script 주소</label><input id="url" autocomplete="off">
@@ -282,6 +340,7 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
 <div id="timer" hidden><span class="num" id="tLeft"></span><button id="tPlus">+30초</button><button id="tStop">닫기</button></div>
 <nav>
   <button data-view="cal" class="on">달력</button>
+  <button data-view="meal">식단</button>
   <button data-view="log">기록</button>
   <button data-view="set">설정</button>
 </nav>
@@ -461,6 +520,55 @@ function fitRest(elapsed, items, rest, budget = 3600) {
 const mmss = x => { const s = Math.round(x); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ---------- Self-check: open index.html?test ----------
+// ---------- 식단 (pure) ----------
+// A meal = items as estimated × mult (½, 1, 1½). lo/hi (the estimate's range) move with the total.
+const MACROS = ['carb', 'protein', 'fat'];
+function mealTotals(m) {
+  const sum = k => Math.round((m.items || []).reduce((a, x) => a + (x[k] || 0), 0) * (m.mult || 1));
+  return { kcal: sum('kcal'), carb: sum('carb'), protein: sum('protein'), fat: sum('fat') };
+}
+function editMeal(m, change) {
+  const next = { ...m, ...change }, was = mealTotals(m).kcal, t = mealTotals(next), k = was > 0 ? t.kcal / was : 0;
+  const scale = v => v > 0 && k ? Math.round(v * k) : '';
+  return { ...next, ...t, lo: scale(m.lo), hi: scale(m.hi) };
+}
+// A new amount: grams when known, otherwise the kcal itself; everything else follows.
+function resize(x, v) {
+  const key = x.g > 0 ? 'g' : 'kcal', k = v / x[key], dec = n => Math.round(n * k * 10) / 10;
+  return { ...x, g: Math.round(x.g * k), kcal: Math.round(x.kcal * k), carb: dec(x.carb), protein: dec(x.protein), fat: dec(x.fat) };
+}
+// One day: totals of the finished meals; full = at least 2 meals logged and none still open, so it may count in averages.
+function dayTotals(meals, date) {
+  const ms = meals.filter(m => m.date === date), done = ms.filter(m => m.status === 'done');
+  const t = { kcal: 0, carb: 0, protein: 0, fat: 0, n: ms.length, open: ms.length - done.length };
+  for (const m of done) { const x = mealTotals(m); t.kcal += x.kcal; for (const k of MACROS) t[k] += x[k]; }
+  t.full = done.length >= 2 && !t.open;
+  return t;
+}
+const KG = 7700, DEFICIT = 300, STEP_MAX = 150, NEED = 0.7;
+// Corrects the target with the real weight change, which also cancels a photo estimate that is always off the same way:
+// maintenance = average logged intake − kg change × 7700 / days; target = maintenance − 300, at most 150 kcal per step.
+function calibrate(meals, body, target, usedDate = '') {
+  const ws = body.filter(b => b.weight > 0).sort((a, b) => a.date < b.date ? -1 : 1), last = ws.at(-1);
+  if (!last || last.date <= usedDate) return { state: 'weigh', last: last?.date || '' };
+  const gap = b => (Date.parse(last.date) - Date.parse(b.date)) / 864e5;
+  const first = ws.filter(b => gap(b) >= 14).at(-1);
+  if (!first) return { state: 'weigh', last: last.date };
+  const days = gap(first), full = [];
+  for (let d = first.date; d < last.date; d = addDays(d, 1)) { const t = dayTotals(meals, d); if (t.full) full.push(t.kcal); }
+  if (full.length < days * NEED) return { state: 'log', days, n: full.length, need: Math.ceil(days * NEED), last: last.date };
+  const avg = full.reduce((a, x) => a + x, 0) / full.length, kg = last.weight - first.weight;
+  const keep = avg - kg * KG / days, want = Math.round((keep - DEFICIT) / 50) * 50;
+  const next = Math.max(target - STEP_MAX, Math.min(target + STEP_MAX, want));
+  return { state: Math.abs(next - target) <= 50 ? 'ok' : 'change', avg: Math.round(avg), kg: Math.round(kg * 10) / 10, days, keep: Math.round(keep / 50) * 50, next, last: last.date };
+}
+// Meals eaten before, most frequent first, each with its latest numbers.
+function frequent(meals, max = 6) {
+  const by = {};
+  for (const m of meals.filter(x => x.status === 'done').sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.min || 0) - (b.min || 0))) by[m.name] = { n: (by[m.name]?.n || 0) + 1, m };
+  return Object.values(by).sort((a, b) => b.n - a.n || (a.m.date < b.m.date ? 1 : -1)).slice(0, max).map(x => x.m);
+}
+
 function selfTest() {
   const eq = (a, b, name) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(name + ': got ' + JSON.stringify(a) + ', want ' + JSON.stringify(b)); };
   // 매드게르만 = 파워게르만's Excel. Its own example (squat 160, bench 100, deadlift 190, row 100, OHP 80, all x5) and cached values:
@@ -540,21 +648,40 @@ function selfTest() {
     { n: 3, date: '2027-01-04', sets: [{ lift: 'acc', name: '케이블 플라이', w: 17.5, r: 12, done: true }] }];
   eq(lastSets(hist, '케이블 플라이'), [{ w: 17.5, r: 12, done: false }], 'last values come from the newest session');
   eq(lastSets(hist, '페이스풀').length, 3, 'never done: three empty sets');
+  // meals
+  const rice = { i: 0, name: '밥', g: 200, kcal: 300, carb: 66, protein: 5, fat: 1 }, pork = { i: 1, name: '돼지', g: 100, kcal: 200, carb: 0, protein: 25, fat: 10 };
+  const M = (date, kcal, o) => ({ date, status: 'done', name: 'x', mult: 1, items: [{ i: 0, name: 'x', g: 0, kcal, carb: 0, protein: 0, fat: 0 }], ...o });
+  const m0 = { items: [rice, pork], mult: 1, lo: 400, hi: 600 };
+  eq(mealTotals(m0), { kcal: 500, carb: 66, protein: 30, fat: 11 }, 'meal totals');
+  const half = editMeal(m0, { mult: 0.5 }); eq([half.kcal, half.lo, half.hi], [250, 200, 300], 'half a meal, range follows');
+  eq(editMeal(half, { mult: 1 }).kcal, 500, 'and back'); eq(editMeal(m0, { items: [rice] }).hi, 360, 'an item removed');
+  eq(resize(pork, 150), { i: 1, name: '돼지', g: 150, kcal: 300, carb: 0, protein: 37.5, fat: 15 }, 'grams changed'); eq(resize({ ...pork, g: 0 }, 100).protein, 12.5, 'no grams: by kcal');
+  const day = dayTotals([M('2027-01-01', 500), M('2027-01-01', 700), M('2027-01-02', 900), M('2027-01-03', 1, { status: 'wait', items: [] })], '2027-01-01');
+  eq([day.kcal, day.full], [1200, true], 'day'); eq(dayTotals([M('2027-01-02', 900)], '2027-01-02').full, false, 'one meal is not a full day');
+  eq(dayTotals([M('2027-01-02', 1), M('2027-01-02', 1), M('2027-01-02', 1, { status: 'wait', items: [] })], '2027-01-02').full, false, 'a waiting meal keeps the day open');
+  const logged = n => Array.from({ length: n }, (_, i) => addDays('2027-01-01', i)).flatMap(d => [M(d, 1200), M(d, 1200)]);
+  const bw = (a, b, d = '2027-01-15') => [{ date: '2027-01-01', weight: a }, { date: d, weight: b }];
+  eq(calibrate(logged(14), bw(90, 89.4), 2400).state, 'ok', 'losing 0.6 kg in 14 days at 2400 = 330 a day: on track');
+  const c1 = calibrate(logged(14), bw(90, 90), 2400); eq([c1.state, c1.keep, c1.next], ['change', 2400, 2250], 'no loss: target down, at most 150');
+  eq(calibrate(logged(14), bw(90, 88), 2400).next, 2550, 'too fast: target up, at most 150');
+  eq(calibrate(logged(9), bw(90, 90), 2400).state, 'log', '9 of 14 days is not enough'); eq(calibrate(logged(10), bw(90, 90), 2400).state, 'change', '10 of 14 is');
+  eq(calibrate(logged(14), bw(90, 90, '2027-01-14'), 2400).state, 'weigh', '13 days apart is too close'); eq(calibrate(logged(14), bw(90, 90), 2250, '2027-01-15').state, 'weigh', 'the same weigh-in is used once');
+  eq(frequent([M('2027-01-01', 1), M('2027-01-02', 2), M('2027-01-03', 3, { name: 'y' })]).map(m => m.name + m.items[0].kcal), ['x2', 'y3'], 'frequent meals with their latest numbers');
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 // Public half of this app's own VAPID key pair; the private half lives only in Apps Script's Script Properties.
 const VAPID_PUBLIC = 'BFwkN2lD3jDrss0gmNRMvw5xz8t5Og0beePCEsfPXn7BO99rFD0rGiO2TUJh5Wjyt_cQylV6_ZJgepouvOuxM6E';
 function normalize(d) {
   d = d && typeof d === 'object' ? d : {};
-  for (const k of ['sessions', 'body', 'routine']) if (!Array.isArray(d[k])) d[k] = [];
+  for (const k of ['sessions', 'body', 'routine', 'meals']) if (!Array.isArray(d[k])) d[k] = [];
   if (!d.config || typeof d.config !== 'object') d.config = {};
   return d;
 }
 let data = normalize(store.get('cache'));
 // config values are numbers on the server; the start date is stored as yyyymmdd, times as minutes from midnight
-const cfg = () => { const c = { start: 0, rest: 180, program: 0, days: DEFAULT_DAYS, oldMuscle: 47, ...data.config }; c.startDate = numToDate(c.startDate); return c; };
+const cfg = () => { const c = { start: 0, rest: 180, program: 0, days: DEFAULT_DAYS, oldMuscle: 47, kcalTarget: 2400, proteinTarget: 160, mealAlert: 1, ...data.config }; c.startDate = numToDate(c.startDate); return c; };
 const timeOf = (c, d) => c['t' + d] >= 0 ? c['t' + d] : 1140;   // default 19:00
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const routineOf = day => data.routine.filter(x => x.day === day).sort((a, b) => a.order - b.order);
@@ -581,7 +708,7 @@ const outbox = () => store.get('outbox', []);
 function send(body) {
   // only the newest calendar queue matters
   const keep = body.action === 'calQueue' ? outbox().filter(q => q.body.action !== 'calQueue') : outbox();
-  store.set('outbox', keep.concat({ qid: uuid(), body }));
+  store.set('outbox', keep.concat({ qid: uuid(), body }));   // throws when the storage is full (photos): the caller handles it
   persist();
   return flush();
 }
@@ -593,7 +720,7 @@ function flush() {
 async function sendOutbox() {
   if (!store.get('url')) return false;
   for (let q; (q = outbox()[0]);) {
-    try { await api(q.body); }
+    try { await api(q.body, q.body.photo ? 60000 : 15000); }
     catch (e) {
       if (e.network) return false;                         // no connection: wait quietly
       if (/^(bad |missing )/.test(e.message)) toast('저장 거절됨: ' + e.message);
@@ -605,7 +732,7 @@ async function sendOutbox() {
 }
 addEventListener('online', () => refresh());
 function persist() { store.set('cache', data); render(); }
-let refreshing = false;
+let refreshing = false, pcSeen;   // pcSeen: when the PC last asked for meals (undefined = not known yet)
 async function refresh() {
   if (!store.get('url') || refreshing) return;
   refreshing = true;
@@ -615,6 +742,7 @@ async function refresh() {
     if (!Array.isArray(fresh.sessions)) throw new Error('목록을 못 받았어');
     if (outbox().length) return;           // something was added while loading; the next refresh picks it up
     const had = hasPlan();
+    pcSeen = fresh.worker ? { at: Date.now() - fresh.worker.ago * 1000, hold: fresh.worker.hold } : null;
     data = normalize(fresh); persist();
     if (!had && hasPlan() && wz?.step === 0) { wz = null; show('cal'); }   // the plan already exists (made on another device)
     if (store.get('calSent') !== todayStr()) queueCal();   // at least once a day, so the 490 line stays fresh
@@ -643,7 +771,11 @@ function queueCal() {
 }
 
 let toastTimer;
-function toast(msg) { $('toast').textContent = msg; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 2500); }
+function toast(msg, undo) {
+  $('toast').textContent = msg;
+  if (undo) { const b = document.createElement('button'); b.textContent = '되돌리기'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); }
+  $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, undo ? 6000 : 2500);
+}
 
 // ---------- 달력 ----------
 let calMonth = todayStr().slice(0, 7), calSel = todayStr();
@@ -854,6 +986,149 @@ const hush = () => { if (actx?.state === 'running') actx.suspend(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
 addEventListener('pagehide', hush);
 
+// ---------- 식단 ----------
+let mealDay = todayStr(), photo = null;   // photo: the chosen picture as a data URL, not sent yet
+const openMeals = new Set();
+const won = n => Math.round(n).toLocaleString('ko-KR');
+const mealOf = id => data.meals.find(m => m.id === id);
+const inOutbox = id => outbox().some(q => q.body.action === 'mealAdd' && q.body.row.id === id);
+const newMeal = o => { const d = new Date(); return { id: uuid(), date: mealDay, min: mealDay === todayStr() ? d.getHours() * 60 + d.getMinutes() : '', status: 'done', text: '', name: '', items: [], mult: 1, lo: '', hi: '', ask: [], ...o }; };
+function addMeal(row, pic) {
+  row = { ...row, ...mealTotals(row) };
+  data.meals.push(row);
+  try { send({ action: 'mealAdd', row, ...(pic ? { photo: pic } : {}) }); return true; }
+  catch (e) { data.meals.pop(); toast('폰 저장 공간이 꽉 차서 못 넣었어'); return false; }
+}
+function setMeal(row) { data.meals = data.meals.map(m => m.id === row.id ? row : m); send({ action: 'mealSet', row }); }
+function dropMeal(m) { data.meals = data.meals.filter(x => x.id !== m.id); send({ action: 'mealDelete', id: m.id }); }
+function waitText(m) {
+  if (!store.get('url')) return '설정에서 구글 시트를 연결하면 계산할게';
+  if (inOutbox(m.id)) return '아직 안 보냈어 · 연결되면 보낼게';
+  if (pcSeen === undefined) return '계산 중…';
+  if (!pcSeen || Date.now() - pcSeen.at > 180e3) return 'PC가 꺼져 있어 · 켜지면 계산할게';
+  return pcSeen.hold ? 'Claude 한도가 찼어 · 풀리면 계산할게' : '계산 중…';
+}
+const macroLine = t => `탄 ${won(t.carb)} · 단 ${won(t.protein)} · 지 ${won(t.fat)}`;
+function mealHtml(m) {
+  const time = m.min === '' || m.min == null ? '' : `<span class="dim num">${hhmm(m.min)}</span>`, id = esc(m.id);
+  if (m.status !== 'done') {
+    const bad = m.status === 'error';
+    return `<div class="meal"><div class="mt"><b>${esc(m.text || '사진')}</b>${time}</div><div class="row"><span class="dim">${bad ? esc(m.name || '계산을 못 했어') : waitText(m)}</span><button class="x" data-mdel="${id}" aria-label="삭제">✕</button></div>
+      ${bad ? `<div class="row"><button data-mretry="${id}">다시 계산</button><button data-mhand="${id}">직접 입력</button></div>` : ''}</div>`;
+  }
+  const t = mealTotals(m), open = openMeals.has(m.id);
+  const ask = (m.ask || []).filter(a => m.items.some(x => x.i === a.i)).map(a => `<div class="askq dim">${esc(a.q || '어느 쪽이야?')}</div><div class="wrap">${a.opts.map((o, k) => `<button data-mask="${id}:${a.i}:${k}" class="${a.pick === k ? 'on' : ''}">${esc(o.name)}</button>`).join('')}</div>`).join('');
+  return `<div class="meal"><button class="mt" data-mopen="${id}" aria-expanded="${open}"><b>${esc(m.name || '식사')}</b>${time}<span class="num">${won(t.kcal)}</span></button>
+    <div class="dim">${macroLine(t)}${m.hi > m.lo ? ` · 범위 ${won(m.lo)}~${won(m.hi)}` : ''}</div>${ask}
+    ${open ? `<div class="chips tight" style="margin:10px 0 6px">${[[0.5, '½'], [1, '1인분'], [1.5, '1½'], [2, '2']].map(([v, l]) => `<button data-mmult="${id}:${v}" class="${(m.mult || 1) === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+      ${m.items.map(x => `<div class="mi"><span>${esc(x.name)}</span><input type="number" inputmode="decimal" data-mg="${id}:${x.i}" value="${x.g > 0 ? x.g : x.kcal}" aria-label="${esc(x.name)} 양"><span class="dim">${x.g > 0 ? 'g' : 'kcal'}</span><span class="num">${x.g > 0 ? won(x.kcal) : ''}</span>${m.items.length > 1 ? `<button class="x" data-mx="${id}:${x.i}" aria-label="${esc(x.name)} 빼기">✕</button>` : '<span></span>'}</div>`).join('')}
+      <button class="ghost" data-mdel="${id}">이 기록 삭제</button>` : ''}</div>`;
+}
+function renderMeal() {
+  const c = cfg(), today = todayStr(), t = dayTotals(data.meals, mealDay), left = c.kcalTarget - t.kcal, pl = Math.round(c.proteinTarget - t.protein);
+  $('mealTitle').textContent = mealDay === today ? `오늘 · ${mdw(mealDay)}` : mdw(mealDay);
+  $('mealNext').style.visibility = mealDay < today ? '' : 'hidden';
+  $('mealSum').innerHTML = `<div class="left num ${left < 0 ? 'over' : ''}">${won(Math.abs(left))}<small>kcal ${left < 0 ? '넘음' : '남음'}</small></div>
+    <div class="bar ${left < 0 ? 'over' : ''}"><b style="width:${Math.min(100, t.kcal / c.kcalTarget * 100)}%"></b></div>
+    <div class="dim">${won(t.kcal)} / ${won(c.kcalTarget)} kcal${t.open ? ` · 계산 기다리는 것 ${t.open}개` : ''}</div>
+    <div class="mac"><div><div class="num">${won(t.carb)}g</div><div class="dim">탄수화물</div></div><div><div class="num acc-t">${won(t.protein)}g</div><div class="dim">단백질</div><div class="dim">${pl > 0 ? `${pl}g 남음` : '채웠어'}</div></div><div><div class="num">${won(t.fat)}g</div><div class="dim">지방</div></div></div>`;
+  $('mealPv').innerHTML = photo ? `<div class="pv"><img src="${photo}" alt="고른 사진"><span class="dim">메모는 안 적어도 돼</span><button class="x" id="pvX" aria-label="사진 빼기">✕</button></div>` : '';
+  $('shoot').hidden = !!photo;
+  $('mealText').placeholder = photo ? '메모 (예: 밥 반 남김, 돼지고기)' : '글로 넣기 (예: 바나나 1개)';
+  $('mealAdd').textContent = photo ? '계산하기' : '추가';
+  const fq = frequent(data.meals);
+  $('mealFreq').innerHTML = fq.length ? `<div class="dim" style="margin:10px 0 6px">다시 넣기</div><div class="wrap">${fq.map(m => `<button data-mfreq="${esc(m.id)}">${esc(m.name)} <span class="dim num">${won(mealTotals(m).kcal)}</span></button>`).join('')}</div>` : '';
+  if (!$('mealList').contains(document.activeElement) || !typing()) {   // don't redraw a box being typed in
+    const ms = data.meals.filter(m => m.date === mealDay).sort((a, b) => (a.min === '' ? 1440 : a.min) - (b.min === '' ? 1440 : b.min));
+    $('mealList').innerHTML = ms.map(mealHtml).join('') || `<p class="dim" style="margin:4px 0">${mealDay === today ? '오늘' : '이날'} 기록이 없어.</p>`;
+  }
+  // last 7 days: an unlogged day is a gap, not a zero
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map(d => ({ d, ...dayTotals(data.meals, d) }));
+  const top = Math.max(c.kcalTarget * 1.15, ...days.map(x => x.kcal)), H = 86, past = days.slice(0, 6).filter(x => x.full);
+  $('mealWeek').innerHTML = `<div class="week"><s style="bottom:${c.kcalTarget / top * H + 17}px"></s>${days.map(x => `<div class="${x.full ? '' : 'part'}">${x.kcal ? won(x.kcal) : ''}<b style="height:${x.kcal / top * H}px"></b><span style="height:14px">${WD[dow(x.d)]}</span></div>`).join('')}</div>
+    <div class="dim" style="margin-top:8px">${past.length ? `평균 ${won(past.reduce((a, x) => a + x.kcal, 0) / past.length)}kcal · 단백질 ${won(past.reduce((a, x) => a + x.protein, 0) / past.length)}g · 어제까지 6일 중 ${past.length}일 기준` : '두 번 이상 적은 날부터 평균에 들어가.'}</div>`;
+  const k = calibrate(data.meals, data.body, c.kcalTarget, numToDate(c.calDate) || '');
+  const change = () => `${k.days}일 동안 하루 평균 ${won(k.avg)}kcal, 체중 ${k.kg > 0 ? '+' : ''}${k.kg}kg. 유지 칼로리는 ${won(k.keep)}kcal쯤으로 보여.`;
+  $('mealCal').innerHTML = `<h2>목표 맞추기</h2>` + (k.state === 'change' ? `<div>${change()}</div><div class="row" style="margin-top:10px"><button data-calok="${k.next}" class="acc-t"><b>${won(k.next)}kcal로 바꾸기</b></button><button data-calno style="flex:none">그대로</button></div>`
+    : k.state === 'ok' ? `<div class="dim">${change()} 지금 목표가 맞아.</div>`
+    : k.state === 'log' ? `<div class="dim">체중을 잰 ${k.days}일 중 ${k.n}일만 다 적혀 있어. ${k.need}일은 있어야 목표를 고칠 수 있어.</div>`
+    : `<div class="dim">사진 계산은 틀릴 수 있어서 실제 체중으로 목표를 고쳐. ${k.last ? `마지막 체중은 ${mdw(k.last)}. 2주 뒤에 다시 재서` : '체중을 한 번 재고, 2주 뒤에 또 재서'} 기록 탭에 넣어줘.</div>`);
+}
+const goMealDay = d => { if (d <= todayStr()) { mealDay = d; renderMeal(); } };
+$('mealPrev').onclick = () => goMealDay(addDays(mealDay, -1));
+$('mealNext').onclick = () => goMealDay(addDays(mealDay, 1));
+$('mealTitle').onclick = () => goMealDay(todayStr());
+// The phone shrinks the photo (long side 1024 px, about 100 KB) before it is stored or sent.
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    for (const q of [0.8, 0.6, 0.4]) { const u = cv.toDataURL('image/jpeg', q); if (u.length < 390000) return u; }
+    throw new Error('too big');
+  } finally { URL.revokeObjectURL(url); }
+}
+$('mealFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';   // the same photo can be picked again
+  if (!f) return;
+  try { photo = await shrink(f); } catch (err) { toast('이 사진은 못 읽겠어. 다른 사진으로 해줘'); }
+  renderMeal();
+};
+function submitMeal() {
+  const text = $('mealText').value.trim();
+  if (!photo && !text) return toast('먹은 걸 적거나 사진을 골라줘');
+  // unsent photos share 5 MB of storage with 먼지장부
+  if (photo && outbox().filter(q => q.body.photo).length >= 5) return toast('안 보낸 사진이 5장이야. 연결되면 다시 넣어줘');
+  if (!addMeal(newMeal({ status: 'wait', text }), photo?.split(',')[1])) return;
+  photo = null; $('mealText').value = ''; $('mealText').blur(); renderMeal();
+}
+$('mealAdd').onclick = submitMeal;
+$('mealText').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) submitMeal(); };
+let handFor = null;   // a failed meal being typed in by hand
+$('mealHand').ontoggle = () => { if (!$('mealHand').open) handFor = null; };
+$('mhSave').onclick = () => {
+  const v = id => Number($(id).value) || 0, kcal = v('mhK'), name = $('mhName').value.trim() || '직접 입력';
+  if (!(kcal > 0 && kcal <= 10000) || [v('mhC'), v('mhP'), v('mhF')].some(x => x < 0 || x > 2000)) return toast('칼로리를 넣어줘');
+  const items = [{ i: 0, name, g: 0, kcal, carb: v('mhC'), protein: v('mhP'), fat: v('mhF') }], old = handFor && mealOf(handFor);
+  if (old) setMeal(editMeal(old, { status: 'done', name, items, ask: [] })); else addMeal(newMeal({ name, items }));
+  handFor = null; for (const id of ['mhName', 'mhK', 'mhC', 'mhP', 'mhF']) $(id).value = '';
+  $('mealHand').open = false; toast('추가했어'); renderMeal();
+};
+$('v-meal').addEventListener('click', e => {
+  const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
+  const [id, a, o] = (d.mask || d.mmult || d.mx || '').split(':'), m = mealOf(id || d.mdel || d.mretry || d.mhand || d.mfreq);
+  if (b.id === 'pvX') { photo = null; renderMeal(); }
+  if (d.mopen) { openMeals.has(d.mopen) ? openMeals.delete(d.mopen) : openMeals.add(d.mopen); renderMeal(); }
+  if (d.calok) { const was = cfg().kcalTarget; setCfg({ kcalTarget: Number(d.calok), calDate: dateToNum(lastWeigh()) }); toast(`목표 ${won(d.calok)}kcal`, () => setCfg({ kcalTarget: was, calDate: 0 })); }
+  if ('calno' in d) { setCfg({ calDate: dateToNum(lastWeigh()) }); toast('그대로 둘게', () => setCfg({ calDate: 0 })); }
+  if (!m) return;
+  if (d.mask) {
+    const q = m.ask.find(x => x.i === Number(a));
+    setMeal(editMeal(m, { items: m.items.map(x => x.i === q.i ? { ...q.opts[o], i: q.i } : x), ask: m.ask.map(x => x === q ? { ...x, pick: Number(o) } : x) }));
+  }
+  if (d.mmult) setMeal(editMeal(m, { mult: Number(a) }));
+  if (d.mx) { setMeal(editMeal(m, { items: m.items.filter(x => x.i !== Number(a)) })); toast('뺐어', () => setMeal(m)); }
+  if (d.mdel) {
+    if (m.status === 'done') { dropMeal(m); toast('삭제했어', () => { data.meals.push(m); send({ action: 'mealAdd', row: m }); }); }
+    else if (confirm('이 기록을 지울까? 사진도 같이 지워져.')) dropMeal(m);
+  }
+  if (d.mretry) setMeal({ ...m, status: 'wait', name: '' });
+  if (d.mhand) { handFor = m.id; $('mealHand').open = true; $('mhName').value = m.text; $('mhK').focus(); }
+  if (d.mfreq) { const row = newMeal({ name: m.name, items: m.items, mult: m.mult, lo: m.lo, hi: m.hi }); if (addMeal(row)) toast(`${m.name} 추가`, () => dropMeal(row)); }
+});
+const lastWeigh = () => data.body.filter(b => b.weight > 0).map(b => b.date).sort().at(-1);
+$('mealList').addEventListener('change', e => {
+  const [id, i] = (e.target.dataset.mg || '').split(':'), m = mealOf(id), v = Number(e.target.value); if (!m) return;
+  if (!(v > 0 && v <= 5000)) toast('양을 다시 확인해줘');
+  else setMeal(editMeal(m, { items: m.items.map(x => x.i === Number(i) ? resize(x, v) : x) }));
+  e.target.blur(); renderMeal();
+});
+$('mealList').addEventListener('focusout', () => setTimeout(() => { if (document.body.dataset.view === 'meal') renderMeal(); }, 0));
+// While something is being calculated and the tab is open, look for the result.
+setInterval(() => { if (!document.hidden && document.body.dataset.view === 'meal' && store.get('url') && data.meals.some(m => m.status === 'wait')) refresh().then(renderMeal); }, 5000);
+
 // ---------- 기록 ----------
 const r1 = x => Math.round(x * 10) / 10;
 function weekDate(c, w, l) {
@@ -907,16 +1182,17 @@ function renderLog() {
       ${tops ? `<div class="l">${tops}</div>` : ''}${amraps ? `<div class="l">최대한 많이: ${amraps}</div>` : ''}${accLine ? `<div class="l">+ ${accLine}</div>` : ''}${s.minutes ? `<div class="l">${s.minutes}분</div>` : ''}${s.note ? `<div class="l">"${esc(s.note)}"</div>` : ''}</div>
       <button class="x" data-del-sess="${esc(s.id)}" aria-label="삭제">✕</button></div>`;
   }).join('') || '<p class="dim">아직 없어.</p>';
-  const ib = data.body.filter(b => b.muscle > 0).sort((a, b) => a.date < b.date ? 1 : -1);
-  $('ibList').innerHTML = ib.map(b => `<div class="ib"><span class="dim">${md(b.date)}</span><span><span class="num">${b.weight}</span>kg · 골격근 <span class="num">${b.muscle}</span>${b.fat ? ` · <span class="num">${b.fat}</span>%` : ''}</span><button class="x" data-del-body="${esc(b.id)}" aria-label="삭제">✕</button></div>`).join('')
+  const bs = data.body.slice().sort((a, b) => a.date < b.date ? 1 : -1), ib = bs.filter(b => b.muscle > 0);
+  $('ibList').innerHTML = bs.map(b => `<div class="ib"><span class="dim">${md(b.date)}</span><span><span class="num">${b.weight}</span>kg${b.muscle ? ` · 골격근 <span class="num">${b.muscle}</span>` : ''}${b.fat ? ` · <span class="num">${b.fat}</span>%` : ''}</span><button class="x" data-del-body="${esc(b.id)}" aria-label="삭제">✕</button></div>`).join('')
     + `<div class="dim" style="margin-top:6px">예전 골격근 ${c.oldMuscle}${ib.length ? (c.oldMuscle > ib[0].muscle ? ` · ${r1(c.oldMuscle - ib[0].muscle)}kg 남음` : ' · 돌아왔어!') : ''}</div>`;
 }
 $('ibSave').onclick = () => {
-  const w = Number($('ibW').value), m = Number($('ibM').value), f = $('ibF').value === '' ? '' : Number($('ibF').value);
-  if (!(w > 20 && w < 300 && m > 5 && m < w)) return toast('체중과 골격근을 넣어줘');
+  const w = Number($('ibW').value), m = $('ibM').value === '' ? '' : Number($('ibM').value), f = $('ibF').value === '' ? '' : Number($('ibF').value);
+  if (!(w > 20 && w < 300)) return toast('체중을 넣어줘');
+  if (m !== '' && !(m > 5 && m < w)) return toast('골격근을 다시 확인해줘');
   if (f !== '' && !(f > 1 && f < 70)) return toast('체지방률을 %로 넣어줘');
   addRow('body', { id: uuid(), date: todayStr(), weight: w, muscle: m, fat: f });
-  $('ibW').value = $('ibM').value = $('ibF').value = ''; toast('인바디 저장');
+  $('ibW').value = $('ibM').value = $('ibF').value = ''; toast('저장했어');
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-del-body]'), s = e.target.closest('[data-del-sess]');
@@ -1044,6 +1320,8 @@ function renderSettings() {
   $('setOldV').textContent = BIG3.map(l => c['old:' + l] || OLD_DEFAULT[l]).join(' · ');
   for (const l of BIG3) $('old-' + l).value = c['old:' + l] || OLD_DEFAULT[l];
   $('old-muscle').value = c.oldMuscle;
+  $('setKcalV').textContent = `${won(c.kcalTarget)}kcal · ${c.proteinTarget}g`; $('kcalT').value = c.kcalTarget; $('protT').value = c.proteinTarget;
+  $('mealAlertV').textContent = c.mealAlert ? '켜짐' : '꺼짐'; $('mealAlertBtn').textContent = c.mealAlert ? '식단 알림 끄기' : '식단 알림 켜기';
   $('pushV').textContent = store.get('pushOn') ? '켜짐' : '꺼짐';
   $('pushOn').textContent = store.get('pushOn') ? '이 기기에서 알림 끄기' : '이 기기에서 알림 켜기';
   $('connV').innerHTML = store.get('url') ? '<span style="color:var(--ok)">● 연결됨</span>' : '연결 안 됨';
@@ -1079,6 +1357,9 @@ $('setRestart').onclick = () => { if (!hasPlan() || confirm('기록을 다시 �
 $('rest').onchange = () => { const v = Number($('rest').value); if (v >= 60 && v <= 600) { setCfg({ rest: v }); toast('휴식 시간 저장'); } else toast('60~600초로 넣어줘'); renderSettings(); };
 for (const [id, key] of [['old-squat', 'old:squat'], ['old-bench', 'old:bench'], ['old-deadlift', 'old:deadlift'], ['old-muscle', 'oldMuscle']])
   $(id).onchange = () => { const v = Number($(id).value); if (v > 5 && v <= (key === 'oldMuscle' ? 150 : 1000)) { setCfg({ [key]: v }); toast('목표 저장'); } else toast('숫자를 다시 확인해줘'); renderSettings(); };
+for (const [id, key, lo, hi] of [['kcalT', 'kcalTarget', 1000, 6000], ['protT', 'proteinTarget', 30, 400]])
+  $(id).onchange = () => { const v = Math.round(Number($(id).value)); if (v >= lo && v <= hi) { setCfg({ [key]: v }); toast('목표 저장'); } else toast(`${lo}~${hi} 사이로 넣어줘`); renderSettings(); };
+$('mealAlertBtn').onclick = () => { setCfg({ mealAlert: cfg().mealAlert ? 0 : 1 }); renderSettings(); };
 $('test').onclick = async () => {
   const old = { url: store.get('url'), token: store.get('token') };
   // a whole setup link pasted into 주소 works too (…#url=…&token=…)
@@ -1118,7 +1399,7 @@ $('pushOn').onclick = async () => {
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     shareCfgWithWorker();
     await api({ action: 'pushSubscribe', sub: sub.toJSON(), ua: navigator.userAgent });
-    store.set('pushOn', 1); st.textContent = '✓ 알림 켜졌어. 운동하는 날 시작 45분 전쯤 와.'; renderSettings();
+    store.set('pushOn', 1); st.textContent = '✓ 알림 켜졌어.'; renderSettings();
   } catch (e) { st.textContent = '✗ ' + e.message; }
 };
 
@@ -1135,6 +1416,7 @@ function render() {
   // a sync finishing in the background must not redraw the box being typed in
   if (v === 'sess' && !typing()) renderSess();
   if (v === 'cal') renderCal();
+  if (v === 'meal') renderMeal();
   if (v === 'log') renderLog();
   if (v === 'set' && !typing()) renderSettings();
   const n = outbox().filter(q => q.body.action !== 'calQueue').length;
@@ -1144,7 +1426,7 @@ function show(view) {
   document.activeElement?.blur?.();   // saves a box still being typed in
   if (view === 'set') daysPick = null;   // drop a half-made day choice, pick up the wizard's
   document.body.dataset.view = view;
-  for (const v of ['cal', 'sess', 'log', 'set', 'setup']) $('v-' + v).hidden = v !== view;
+  for (const v of ['cal', 'meal', 'sess', 'log', 'set', 'setup']) $('v-' + v).hidden = v !== view;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   scrollTo(0, 0);
   if (view === 'setup') renderSetup();
@@ -1153,7 +1435,7 @@ function show(view) {
 document.querySelector('nav').onclick = e => { const b = e.target.closest('[data-view]'); if (b) show(b.dataset.view); };
 // iPhone keeps the app alive for days: on a new day the calendar moves to it.
 let openDay = todayStr();
-const goToday = () => { calSel = openDay = todayStr(); calMonth = calSel.slice(0, 7); render(); };
+const goToday = () => { calSel = openDay = mealDay = todayStr(); calMonth = calSel.slice(0, 7); render(); };
 $('calTitle').onclick = goToday;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (openDay !== todayStr()) goToday(); refresh(); if (!$('timer').hidden) drawTimer(); } });
 
@@ -1167,9 +1449,11 @@ if (setup.get('url') && setup.get('token')) {
   history.replaceState(null, '', location.pathname + location.search);
   toast('설정 완료 · 연결하는 중…');
 }
-if (location.hash === '#cal') history.replaceState(null, '', location.pathname + location.search);
 $('url').value = store.get('url', ''); $('token').value = store.get('token', '');
-if (hasPlan()) show('cal'); else openSetup();
+// opened from an alert (#cal, #meal), also while the app is already open
+const fromAlert = () => { const v = location.hash.slice(1); if (v !== 'cal' && v !== 'meal') return false; history.replaceState(null, '', location.pathname + location.search); if (!hasPlan()) return false; show(v); return true; };
+if (!fromAlert()) hasPlan() ? show('cal') : openSetup();
+addEventListener('hashchange', fromAlert);
 shareCfgWithWorker();
 refresh();
 // Version: bump APP_VERSION here and VERSION in sw.js together on every deploy.
@@ -1180,7 +1464,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     if (!navigator.serviceWorker.controller || reloaded) return;
     // checks are saved, but don't yank the page during a session, while typing, or with the wizard or picker open
     const go = () => { if (!reloaded) { reloaded = true; location.reload(); } };
-    const busy = () => !$('timer').hidden || wz || store.get('cur') || typing() || !$('picker').hidden;
+    const busy = () => !$('timer').hidden || wz || photo || store.get('cur') || typing() || !$('picker').hidden;
     if (!busy()) go(); else document.addEventListener('visibilitychange', () => { if (document.hidden) go(); });
   });
 }

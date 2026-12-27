@@ -14,21 +14,29 @@ const HEAD = {
   queue: ['n', 'title', 'detail', 'placed'],
   routine: ['id', 'day', 'name', 'part', 'order'],
   push: ['endpoint', 'p256dh', 'auth', 'ua', 'createdAt'],
+  meals: ['id', 'date', 'min', 'status', 'text', 'name', 'items', 'mult', 'kcal', 'carb', 'protein', 'fat', 'lo', 'hi', 'ask', 'tries', 'createdAt'],
+  photos: ['id', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'],
 };
-const NUMBERS = ['n', 'weight', 'muscle', 'fat', 'minutes', 'order'];
+const NUMBERS = ['n', 'weight', 'muscle', 'fat', 'minutes', 'order', 'min', 'mult', 'kcal', 'carb', 'protein', 'lo', 'hi', 'tries'];
+const LISTS = ['sets', 'items', 'ask'];   // stored as JSON
 const PARTS = ['가슴', '등', '어깨', '팔', '하체', '복근'];
 const LIFTS = ['squat', 'bench', 'row', 'deadlift', 'ohp'];
 const APP_URL = 'https://jinchang0504-png.github.io/fitness-app/';
 
 // The app only uses POST (Content-Type: text/plain, so browsers skip the CORS preflight).
 // Body: {token, action, ...}. Actions: list, add {tab, row}, delete {tab, id} (tabs: sessions, body, routine), config {values},
-// calQueue {queue}, pushSubscribe {sub, ua}, pushText, pushTest.
+// calQueue {queue}, pushSubscribe {sub, ua}, pushText, pushTest,
+// mealAdd {row, photo}, mealSet {row}, mealDelete {id}; for the PC worker: mealNext {hold}, mealResult {id, ...}.
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (!authorized(body.token)) return json({ error: 'unauthorized' });
-    if (body.action === 'list') return json({ sessions: readAll('sessions'), body: readAll('body'), routine: readAll('routine'), config: readConfig() });
-    if (body.action === 'pushText') return json({ text: pushText() });
+    if (body.action === 'list') return json({ sessions: readAll('sessions'), body: readAll('body'), routine: readAll('routine'), config: readConfig(), meals: recentMeals(), worker: workerState() });
+    if (body.action === 'pushText') return json(pushText());
+    if (body.action === 'mealNext') {
+      CacheService.getScriptCache().put('worker', JSON.stringify({ at: Date.now(), hold: !!body.hold }), 21600);
+      if (body.hold || !props().getProperty('mealWait')) return json({ job: null });   // the common case: no lock, no Sheet read
+    }
 
     const lock = LockService.getScriptLock();
     lock.waitLock(20000);
@@ -39,7 +47,12 @@ function doPost(e) {
         case 'config': setConfig(body.values); markCalendarDirty(); break;
         case 'calQueue': saveQueue(body.queue); break;
         case 'pushSubscribe': savePushSubscription(body.sub, body.ua); break;
-        case 'pushTest': return json({ ok: true, results: sendPushAll() });
+        case 'pushTest': props().deleteProperty('mealPush'); return json({ ok: true, results: sendPushAll() });
+        case 'mealAdd': return json({ ok: true, existed: !addMeal(body.row, body.photo) });
+        case 'mealSet': return json({ ok: true, found: setMeal(body.row) });
+        case 'mealDelete': remove('meals', body.id); remove('photos', body.id); break;
+        case 'mealNext': return json({ job: nextMeal() });
+        case 'mealResult': return json({ ok: true, applied: mealResult(body) });
         default: return json({ error: 'unknown action' });
       }
     } finally {
@@ -93,7 +106,7 @@ function readAll(name) {
       // Sheets can turn a yyyy-mm-dd string into a date cell (seen live, and `instanceof Date` missed it)
       if ((k === 'date' || k === 'placed') && v !== '' && typeof v !== 'string') v = Utilities.formatDate(new Date(v), tz, 'yyyy-MM-dd');
       if (NUMBERS.includes(k)) o[k] = v === '' ? '' : Number(v);
-      else if (k === 'sets') { try { o[k] = JSON.parse(v || '[]'); } catch (e) { o[k] = []; } }
+      else if (LISTS.includes(k)) { try { o[k] = JSON.parse(v || '[]'); } catch (e) { o[k] = []; } }
       else o[k] = String(v);
     });
     return o;
@@ -109,7 +122,8 @@ function readConfig() {
 // Only these keys can be stored, each within its range. startDate is yyyymmdd; days is a weekday bitmask;
 // t0..t6 are training times per weekday in minutes from midnight; old:* are the old 1RMs (the goal).
 const CONFIG_MAX = { start: 100000, rest: 600, program: 1, days: 127, startDate: 99991231, oldMuscle: 200,
-  t0: 1439, t1: 1439, t2: 1439, t3: 1439, t4: 1439, t5: 1439, t6: 1439, 'old:squat': 1000, 'old:bench': 1000, 'old:deadlift': 1000 };
+  t0: 1439, t1: 1439, t2: 1439, t3: 1439, t4: 1439, t5: 1439, t6: 1439, 'old:squat': 1000, 'old:bench': 1000, 'old:deadlift': 1000,
+  kcalTarget: 6000, proteinTarget: 400, mealAlert: 1, calDate: 99991231 };   // calDate = the weigh-in the target was last corrected with
 function setConfig(values) {
   if (!values || typeof values !== 'object') throw new Error('bad config');
   const max = k => CONFIG_MAX[k] || (k.startsWith('rm:') && LIFTS.includes(k.slice(3)) ? 1000 : 0);
@@ -182,6 +196,119 @@ function remove(name, id) {
 }
 
 // ---------------------------------------------------------------------------
+// Meals. The phone adds a meal with status 'wait' (a photo and/or text); a worker on the user's PC
+// (meal_worker.py) takes it with mealNext, estimates it with Claude and sends mealResult.
+// The photo is deleted as soon as the meal is done. Totals are always computed here from the items.
+// ---------------------------------------------------------------------------
+const PHOTO_MAX = 400000, CHUNK = 45000;   // base64 characters; a cell holds at most 50,000
+
+function recentMeals() {
+  const from = addDaysYmd(todayYmd(), -90);
+  return readAll('meals').filter(m => m.date >= from);
+}
+function workerState() {
+  const w = JSON.parse(CacheService.getScriptCache().get('worker') || 'null');
+  return w ? { ago: Math.round((Date.now() - w.at) / 1000), hold: w.hold } : null;
+}
+
+function mealItems(items) {
+  if (!Array.isArray(items) || items.length > 40) throw new Error('bad items');
+  return items.map((x, i) => mealItem(x, i));
+}
+function mealItem(x, i) {
+  if (!x || !String(x.name || '').trim()) throw new Error('bad items');
+  return { i: num(x.i == null ? i : x.i, 0, 1000), name: String(x.name).trim().slice(0, 60), g: num(x.g || 0, 0, 5000), kcal: num(x.kcal || 0, 0, 10000),
+    carb: num(x.carb || 0, 0, 2000), protein: num(x.protein || 0, 0, 2000), fat: num(x.fat || 0, 0, 2000) };
+}
+// "Pork or chicken?": each option carries a full replacement for item i, so a tap needs no new analysis.
+function mealAsk(ask) {
+  if (ask == null || ask === '') return [];
+  if (!Array.isArray(ask) || ask.length > 4) throw new Error('bad ask');
+  return ask.map(a => {
+    if (!Array.isArray(a.opts) || a.opts.length < 2 || a.opts.length > 4) throw new Error('bad ask');
+    return { i: num(a.i, 0, 1000), q: String(a.q || '').slice(0, 60), pick: num(a.pick == null ? -1 : a.pick, -1, 3), opts: a.opts.map(o => mealItem(o, a.i)) };
+  });
+}
+function mealRow(o, tries, createdAt) {
+  if (!o || !o.id) throw new Error('missing id');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.date)) throw new Error('bad date');
+  if (!['wait', 'done', 'error'].includes(o.status)) throw new Error('bad status');
+  const items = mealItems(o.items || []), mult = num(o.mult || 1, 0.1, 10);
+  if (o.status === 'done' && !items.length) throw new Error('bad items');
+  const sum = k => Math.round(items.reduce((a, x) => a + x[k], 0) * mult);
+  return [text(o.id), o.date, num(o.min, 0, 1439, true), o.status, text(o.text), text(String(o.name || '').slice(0, 80)), JSON.stringify(items), mult,
+    sum('kcal'), sum('carb'), sum('protein'), sum('fat'), num(o.lo, 0, 20000, true), num(o.hi, 0, 20000, true), JSON.stringify(mealAsk(o.ask)), tries, createdAt];
+}
+// Written as plain text cell by cell: appendRow would turn a memo like "1/2" into a date.
+function writeRow(name, row, values) {
+  const sh = sheet(name);
+  if (!row) { sh.appendRow([values[0]]); row = sh.getLastRow(); }
+  sh.getRange(row, 1, 1, values.length).setNumberFormat('@').setValues([values]);
+}
+
+function addMeal(o, photo) {
+  const values = mealRow(o, 0, new Date().toISOString());
+  if (findRow('meals', o.id)) return false;
+  if (photo) {
+    if (typeof photo !== 'string' || photo.length > PHOTO_MAX || !/^[A-Za-z0-9+\/]+=*$/.test(photo)) throw new Error('bad photo');
+    const parts = [];
+    for (let i = 0; i < photo.length; i += CHUNK) parts.push('x' + photo.slice(i, i + CHUNK));   // x: a chunk starting with + or = must not look like a formula
+    writeRow('photos', findRow('photos', o.id), [text(o.id), ...parts]);
+  } else if (o.status === 'wait' && !String(o.text || '').trim()) throw new Error('bad meal');
+  writeRow('meals', 0, values);
+  if (o.status === 'wait') props().setProperty('mealWait', '1');
+  return true;
+}
+const mealById = id => readAll('meals').find(m => m.id === String(id));
+
+// The user's correction, or "다시" on a failed one (status back to wait).
+function setMeal(o) {
+  const row = findRow('meals', o && o.id);
+  if (!row) return false;
+  writeRow('meals', row, mealRow(o, 0, mealById(o.id).createdAt));
+  if (o.status === 'wait') props().setProperty('mealWait', '1');
+  if (o.status === 'done') remove('photos', o.id);
+  return true;
+}
+
+// The oldest waiting meal, for the PC. After 3 tries without a result it is marked as failed.
+function nextMeal() {
+  for (const m of readAll('meals').filter(x => x.status === 'wait')) {
+    const row = findRow('meals', m.id), col = k => HEAD.meals.indexOf(k) + 1;
+    if (m.tries >= 3) { sheet('meals').getRange(row, col('status')).setValue('error'); continue; }
+    sheet('meals').getRange(row, col('tries')).setValue(m.tries + 1);
+    const p = findRow('photos', m.id);
+    const photo = p ? sheet('photos').getRange(p, 2, 1, HEAD.photos.length - 1).getValues()[0].map(x => String(x).slice(1)).join('') : '';
+    return { id: m.id, text: m.text, photo };
+  }
+  props().deleteProperty('mealWait');
+  return null;
+}
+
+// Applied only while the meal still waits: one the user deleted or typed in by hand meanwhile stays as it is.
+// release = Claude was unavailable (usage limit), so this try doesn't count.
+function mealResult(b) {
+  const row = findRow('meals', b.id), m = row && mealById(b.id);
+  if (!m || m.status !== 'wait') return false;
+  if (b.release) { sheet('meals').getRange(row, HEAD.meals.indexOf('tries') + 1).setValue(Math.max(0, m.tries - 1)); return true; }
+  const o = b.error ? { ...m, status: 'error', name: String(b.error) } : { ...m, status: 'done', name: b.name, items: b.items, lo: b.lo, hi: b.hi, ask: b.ask, mult: 1 };
+  writeRow('meals', row, mealRow(o, m.tries, m.createdAt));
+  if (o.status === 'done') remove('photos', b.id);
+  return true;
+}
+
+// 21:30: one alert when fewer than 2 meals were logged today (off with config mealAlert = 0).
+function mealReminder() {
+  const today = todayYmd(), now = new Date(), tz = Session.getScriptTimeZone();
+  const min = Number(Utilities.formatDate(now, tz, 'H')) * 60 + Number(Utilities.formatDate(now, tz, 'm'));
+  if (min < 1290 || min >= 1350 || props().getProperty('mealPushedDay') === today || readConfig().mealAlert === 0) return;
+  const meals = readAll('meals'), n = meals.filter(m => m.date === today).length;
+  if (!meals.length || n >= 2) return;
+  props().setProperties({ mealPushedDay: today, mealPush: String(Date.now()) });
+  sendPushAll();
+}
+
+// ---------------------------------------------------------------------------
 // Google Calendar "운동" + workout-day push.
 // The app sends the next sessions in order (calQueue). tick() places them on training days from today,
 // so a missed day moves them even when the app isn't opened, and rewrites the upcoming events of a
@@ -250,8 +377,15 @@ function placeCalendar() {
   return list;
 }
 
-// The alert text for the next session (today's if there is one).
+// The alert text: the meal reminder right after one was sent, otherwise the next session (today's if there is one).
 function pushText() {
+  if (Date.now() - Number(props().getProperty('mealPush') || 0) < 1800e3) {
+    const n = readAll('meals').filter(m => m.date === todayYmd()).length;
+    return { title: '식단', view: 'meal', text: n ? '오늘 식사 기록이 1개뿐이야. 빠진 거 적어줘.' : '오늘 먹은 게 하나도 안 적혀 있어.' };
+  }
+  return { title: '운동', view: 'cal', text: workoutText() };
+}
+function workoutText() {
   const p = JSON.parse(props().getProperty('placed') || '[]')[0];
   if (!p) return '';
   const time = `${String(Math.floor(p.minutes / 60)).padStart(2, '0')}:${String(p.minutes % 60).padStart(2, '0')}`;
@@ -261,6 +395,7 @@ function pushText() {
 // Every 15 minutes (setupTriggers): re-place the calendar when something changed or a new day began,
 // and send the alert once when today's session starts within 45 minutes.
 function tick() {
+  mealReminder();
   const today = todayYmd();
   if (props().getProperty('calDirty') || props().getProperty('placedDay') !== today) placeCalendar();
   const p = JSON.parse(props().getProperty('placed') || '[]')[0];
@@ -268,6 +403,7 @@ function tick() {
   const now = new Date(), nowMin = Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'H')) * 60 + Number(Utilities.formatDate(now, Session.getScriptTimeZone(), 'm'));
   if (p.minutes - nowMin <= 45 && p.minutes - nowMin > -30) {
     props().setProperty('pushedDay', today);
+    props().deleteProperty('mealPush');
     sendPushAll();
   }
 }

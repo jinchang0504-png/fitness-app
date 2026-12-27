@@ -4,7 +4,7 @@
 // Version: bump VERSION here and APP_VERSION in index.html together on every deploy.
 // ponytail: 먼지장부's worker (same origin) deletes every cache that isn't its own when it updates, so this
 // cache can be emptied then; the network-first page re-fills it on the next open.
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const CACHE = 'fit-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
@@ -47,17 +47,17 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// Workout-day alert. Pushes carry no data; the worker asks the API for today's text.
+// Workout-day or meal alert. Pushes carry no data; the worker asks the API for today's text.
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
-    let body = '오늘 운동 있는 날 💪';
+    let title = '운동', body = '앱에서 오늘 할 일을 확인해줘', view = 'cal';
     try {
       const cfg = await (await (await caches.open('fit-cfg')).match('cfg')).json();
       const res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token: cfg.token, action: 'pushText' }) });
       const out = await res.json();
-      if (out.text) body = out.text;
+      if (out.text) { body = out.text; title = out.title || title; view = out.view || view; }
     } catch (err) { /* keep the generic text */ }
-    await self.registration.showNotification('운동', { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'workout', data: { url: './#cal' } });
+    await self.registration.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: view, data: { url: './#' + view } });
   })());
 });
 
