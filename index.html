@@ -51,9 +51,6 @@ button.x { width: 40px; height: 40px; min-height: 40px; align-self: center; padd
 .hc { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-radius: 0; padding: 0; min-height: 40px; color: var(--acc); font-weight: 800; }
 .hc span { color: var(--dim); font-weight: 400; font-size: 13px; }
 .hbig { font-size: 26px; font-weight: 800; margin: 2px 0; }
-.seg { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 12px; }
-.seg button { flex: 1; border: 0; background: none; min-height: 40px; padding: 0; border-radius: 10px; color: var(--dim); }
-.seg button.on { background: var(--line); color: var(--ink); font-weight: 800; }
 .top { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
 .top h1 { margin: 2px 0 0; }
 .brand { display: flex; align-items: center; gap: 8px; color: var(--acc); font-weight: 800; font-size: 13px; letter-spacing: .06em; }
@@ -70,6 +67,11 @@ button.x { width: 40px; height: 40px; min-height: 40px; align-self: center; padd
 .cal button.sel { background: #2A1A0D; }
 .cal button.done.sel { background: #24502F; }
 .cal button.out { visibility: hidden; }
+.cal button u { width: 14px; height: 3px; border-radius: 2px; margin-top: 1px; background: none; }
+.cal u.kept, .key u.kept { background: var(--ink); } .cal u.over, .key u.over { background: var(--bad); } .cal u.part { background: var(--dim); }
+.key { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; color: var(--dim); font-size: 12px; }
+.key u { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.key b { color: var(--acc); margin-right: 5px; }
 .lift-line { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); gap: 8px; }
 .lift-line:first-of-type { border-top: 0; }
 .lift-line .w { font-size: 26px; white-space: nowrap; } .lift-line .w small { font-size: 13px; color: var(--dim); font-weight: 600; margin-left: 2px; }
@@ -228,7 +230,13 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
 <section id="v-home">
   <div class="top"><div><div class="brand">건강</div><h1 id="homeDay"></h1></div></div>
   <div class="card install" id="linkCard" hidden><span>아직 구글 시트에 연결 안 됐어. 기록은 이 폰에만 있고, 사진 계산도 안 돼.</span><button id="linkGo" class="acc-t" style="flex:none">연결하기</button></div>
-  <div class="card" id="homeWork"></div>
+  <div class="card">
+    <div class="mh"><button id="calPrev" aria-label="이전 달">‹</button><button class="t" id="calTitle" title="오늘로"></button><button id="calNext" aria-label="다음 달">›</button></div>
+    <div class="cal"><span class="h">일</span><span class="h">월</span><span class="h">화</span><span class="h">수</span><span class="h">목</span><span class="h">금</span><span class="h">토</span></div>
+    <div class="cal" id="calGrid"></div>
+    <div class="key"><span><b>A B C</b>운동</span><span><u class="kept"></u>식단 목표 안</span><span><u class="over"></u>목표 넘음</span></div>
+  </div>
+  <div class="card" id="dayCard"></div>
   <div class="card" id="homeMeal"></div>
   <div class="card"><h2>체중 · 인바디</h2>
     <div id="ibList"></div>
@@ -241,17 +249,6 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
   </div>
   <div class="card install" id="install" hidden><span>공유 버튼 → <b>홈 화면에 추가</b> 하면 앱처럼 쓰고 운동 알림도 받아.</span><button class="x" id="installX" aria-label="닫기">✕</button></div>
   <div id="unsent" class="dim"></div>
-</section>
-
-<section id="v-cal" hidden>
-  <div class="seg"><button data-view="cal">달력</button><button data-view="log">기록</button></div>
-  <div class="top"><div><div class="brand" id="brand"></div><h1 id="today"></h1></div><span class="dim num" id="weekOf"></span></div>
-  <div class="card">
-    <div class="mh"><button id="calPrev" aria-label="이전 달">‹</button><button class="t" id="calTitle" title="오늘로"></button><button id="calNext" aria-label="다음 달">›</button></div>
-    <div class="cal"><span class="h">일</span><span class="h">월</span><span class="h">화</span><span class="h">수</span><span class="h">목</span><span class="h">금</span><span class="h">토</span></div>
-    <div class="cal" id="calGrid"></div>
-  </div>
-  <div class="card" id="dayCard"></div>
 </section>
 
 <section id="v-sess" hidden>
@@ -288,8 +285,9 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
 </section>
 
 <section id="v-log" hidden>
-  <div class="seg"><button data-view="cal">달력</button><button data-view="log">기록</button></div>
-  <h1 id="goalTitle">기록</h1>
+  <div class="top"><div><div class="brand" id="brand"></div><h1 id="today"></h1></div><span class="dim num" id="weekOf"></span></div>
+  <div class="card" id="homeWork"></div>
+  <h2 id="goalTitle" style="margin:18px 0 10px 4px"></h2>
   <div id="goalCard"></div>
   <div class="card"><h2>종목별 · 예전 기록까지</h2><div id="goalLifts"></div></div>
   <div class="card"><h2>3대 추정 1RM</h2><div id="chart"></div></div>
@@ -352,7 +350,7 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
 <div id="timer" hidden><span class="num" id="tLeft"></span><button id="tPlus">+30초</button><button id="tStop">닫기</button></div>
 <nav>
   <button data-view="home" class="on">건강</button>
-  <button data-view="cal">운동</button>
+  <button data-view="log">운동</button>
   <button data-view="meal">식단</button>
   <button data-view="set">설정</button>
 </nav>
@@ -682,7 +680,7 @@ function selfTest() {
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 // Public half of this app's own VAPID key pair; the private half lives only in Apps Script's Script Properties.
 const VAPID_PUBLIC = 'BFwkN2lD3jDrss0gmNRMvw5xz8t5Og0beePCEsfPXn7BO99rFD0rGiO2TUJh5Wjyt_cQylV6_ZJgepouvOuxM6E';
 function normalize(d) {
@@ -756,7 +754,7 @@ async function refresh() {
     const had = hasPlan();
     pcSeen = fresh.worker ? { at: Date.now() - fresh.worker.ago * 1000, hold: fresh.worker.hold } : null;
     data = normalize(fresh); persist();
-    if (!had && hasPlan() && wz?.step === 0) { wz = null; show('cal'); }   // the plan already exists (made on another device)
+    if (!had && hasPlan() && wz?.step === 0) { wz = null; show('home'); }   // the plan already exists (made on another device)
     if (store.get('calSent') !== todayStr()) queueCal();   // at least once a day, so the 490 line stays fresh
   } catch (e) { if (!e.network) toast('불러오기 실패: ' + e.message); }
   finally { refreshing = false; }
@@ -792,39 +790,44 @@ function toast(msg, undo) {
 // ---------- 건강 (home) ----------
 const longDay = d => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 ${WD[dow(d)]}요일`;
 function renderHome() {
-  const c = cfg(), today = todayStr();
+  const c = cfg(), today = todayStr(), isToday = calSel === today;
   $('homeDay').textContent = longDay(today);
   $('linkCard').hidden = !!store.get('url');
-  // 운동: today's session, what was done, or the next one
+  renderCal();
+  // 식단 of the selected day
+  const t = dayTotals(data.meals, calSel), left = c.kcalTarget - t.kcal, pl = Math.round(c.proteinTarget - t.protein);
+  $('homeMeal').hidden = calSel > today;
+  $('homeMeal').innerHTML = `<button class="hc" data-view="meal">식단<span>${isToday ? '오늘' : mdw(calSel)} ›</span></button>`
+    + (!isToday && !t.n ? '<p class="dim" style="margin:4px 0">기록이 없어.</p>' : `
+    <div class="left num ${left < 0 ? 'over' : ''}">${isToday ? `${won(Math.abs(left))}<small>kcal ${left < 0 ? '넘음' : '남음'}</small>` : `${won(t.kcal)}<small>kcal 먹음</small>`}</div>
+    <div class="bar ${left < 0 ? 'over' : ''}"><b style="width:${Math.min(100, t.kcal / c.kcalTarget * 100)}%"></b></div>
+    <div class="dim">단백질 ${isToday ? pl > 0 ? `${pl}g 남음` : '채웠어' : `${won(t.protein)}g`}${t.open ? ` · 계산 기다리는 것 ${t.open}개` : ''}</div>`)
+    + (isToday ? '<button class="ghost" data-shoot>📷 사진으로 넣기</button>' : '');
+  renderBody();
+}
+// 운동 tab, on top: today's session, what was done today, or the next one
+function renderWork() {
+  const c = cfg(), today = todayStr();
   const n0 = nextN(data.sessions, c.start), done = data.sessions.filter(x => x.date === today), over = hasPlan() && isOver(c, n0);
   const next = hasPlan() && !over ? schedule(c, data.sessions, today, addDays(today, 400))[0] : null;
   const p = next && planSession(c, next.n, failCounts(data.sessions, c.start)), going = store.get('cur')?.n === n0 && !!store.get('cur').touched;
   const tops = p ? p.lifts.map(x => `${SHORT[x.lift]} <span class="num">${Math.max(...x.sets.map(y => y[0]))}</span>`).join(' · ') : '';
   const isToday = next?.date === today;
   $('homeWork').className = 'card' + (isToday ? ' hero' : '');
-  $('homeWork').innerHTML = `<button class="hc" data-view="cal">운동<span>${p ? `${p.week}주차 ` : ''}›</span></button>` + (
+  $('homeWork').innerHTML = (
     !hasPlan() ? '<div class="hbig">아직 계획이 없어</div><button class="ghost" data-setup>계획 만들기</button>'
     : over ? '<div class="hbig">12주 완료!</div><div class="dim">설정에서 새 기록으로 다시 시작해.</div>'
     : isToday ? `<div class="hbig">${p.day} ${DAYS[p.day].name} · ${hhmm(timeOf(c, dow(today)))}</div><div class="dim">${tops}</div><button class="go" data-start>${BAR('#000')} ${going ? '이어하기' : '시작'}</button>`
     : `<div class="hbig">${done.length ? '오늘 운동 끝!' : c.startDate > today ? '시작 전' : '쉬는 날'}</div>${p ? `<div class="dim">다음: ${mdw(next.date)} · ${p.day} ${DAYS[p.day].name}<br>${tops}</div>` : ''}${going ? '<button class="ghost" data-start>이어하기</button>' : ''}`);
-  // 식단: what is left today
-  const t = dayTotals(data.meals, today), left = c.kcalTarget - t.kcal, pl = Math.round(c.proteinTarget - t.protein);
-  $('homeMeal').innerHTML = `<button class="hc" data-view="meal">식단<span>›</span></button>
-    <div class="left num ${left < 0 ? 'over' : ''}">${won(Math.abs(left))}<small>kcal ${left < 0 ? '넘음' : '남음'}</small></div>
-    <div class="bar ${left < 0 ? 'over' : ''}"><b style="width:${Math.min(100, t.kcal / c.kcalTarget * 100)}%"></b></div>
-    <div class="dim">단백질 ${pl > 0 ? `${pl}g 남음` : '채웠어'}${t.open ? ` · 계산 기다리는 것 ${t.open}개` : ''}</div>
-    <button class="ghost" data-shoot>📷 사진으로 넣기</button>`;
-  renderBody();
 }
-$('v-home').addEventListener('click', e => {
+for (const v of ['v-home', 'v-log']) $(v).addEventListener('click', e => {
   const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
-  if (d.view) show(d.view);
+  if (d.view) { mealDay = calSel; show(d.view); }
   if ('start' in d) startSession();
   if ('setup' in d) openSetup();
   if ('shoot' in d) { mealDay = todayStr(); show('meal'); $('mealFile').click(); }
 });
 $('linkGo').onclick = () => { show('set'); $('setLink').open = true; $('setLink').scrollIntoView({ block: 'center' }); };
-document.querySelectorAll('.seg').forEach(x => x.onclick = e => { const b = e.target.closest('[data-view]'); if (b) show(b.dataset.view); });
 
 // ---------- 달력 ----------
 let calMonth = todayStr().slice(0, 7), calSel = todayStr();
@@ -834,21 +837,20 @@ const md = d => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`;
 const mdw = d => d ? `${md(d)} ${WD[dow(d)]}` : '';   // every date with a weekday reads "12/29 화"
 function renderCal() {
   const c = cfg(), today = todayStr(), prog = PROGRAMS[c.program];
-  $('brand').innerHTML = `${BAR('#FF6B00')} ${hasPlan() ? prog.name : '프로그램 없음'}`;
-  $('today').textContent = '운동';
-  const n0 = nextN(data.sessions, c.start), wk = Math.floor((n0 - c.start) / 3) + 1;
-  $('weekOf').textContent = hasPlan() ? (prog.weeks ? `${Math.min(wk, prog.weeks)}/${prog.weeks}주` : `${wk}주차`) : '';
+  const n0 = nextN(data.sessions, c.start);
   const [y, m] = calMonth.split('-').map(Number);
   $('calTitle').textContent = `${y}년 ${m}월`;
   const first = calMonth + '-01', last = addDays(`${m === 12 ? y + 1 : y}-${String(m % 12 + 1).padStart(2, '0')}-01`, -1);
   const planned = hasPlan() ? schedule(c, data.sessions, today, last > calSel ? last : calSel) : [];
   const byDate = d => ({ done: data.sessions.filter(s => s.date === d), plan: planned.find(p => p.date === d) });
+  // the line under a day: within the target, over it, or not fully logged
+  const meal = d => { const t = dayTotals(data.meals, d); return !t.kcal ? '' : t.kcal > c.kcalTarget ? 'over' : t.full ? 'kept' : 'part'; };
   let html = '<button class="out" tabindex="-1"></button>'.repeat(dow(first));
   for (let d = first; d <= last; d = addDays(d, 1)) {
     const { done, plan } = byDate(d);
     const tag = done.length ? done.map(s => s.day).join('') : plan ? planSession(c, plan.n).day : '';
     const cls = [done.length ? 'done' : plan ? 'plan' : '', d === today ? 'today' : '', d === calSel ? 'sel' : ''].join(' ');
-    html += `<button class="${cls}" data-date="${d}">${Number(d.slice(8))}<i>${tag}</i></button>`;
+    html += `<button class="${cls}" data-date="${d}">${Number(d.slice(8))}<i>${tag}</i><u class="${meal(d)}"></u></button>`;
   }
   $('calGrid').innerHTML = html;
   // the selected day
@@ -859,7 +861,7 @@ function renderCal() {
     return `<div class="lift-line"><span>${LIFTS[lift]}</span><span class="w num">${top[0]}<small>kg × ${top[1] || top[2]}</small></span></div>`;
   }).join('') + ((extra => extra.length ? `<div class="dim" style="margin-top:6px">+ ${extra.join(' · ')}</div>` : '')(
     [...p.lifts.flatMap(x => x.sets.filter(s => s[2] === '최대한 많이').map(() => SHORT[x.lift] + ' 최대한 많이')), ...routineOf(p.day).map(x => x.name)]));
-  const head = `<span class="dim">${isToday ? '오늘' : mdw(calSel)}</span>`;
+  const head = `<button class="hc" data-view="log">운동<span>${isToday ? '오늘' : mdw(calSel)} ›</span></button>`;
   let body = done.map(s => {
     const sets = (s.sets || []).filter(x => x.lift !== 'acc'), ok = sets.filter(x => x.done).length;
     return `<div style="margin-bottom:8px"><span class="tag ok">완료</span><span class="dim">${s.day} ${DAYS[s.day]?.name || ''} · ${ok}/${sets.length}세트${s.minutes ? ` · ${s.minutes}분` : ''}</span>${s.failed ? `<span class="chip f">실패 ${s.failed.split(',').map(l => SHORT[l] || l).join('·')}</span>` : ''}${s.note ? `<div class="dim" style="margin-top:4px">${esc(s.note)}</div>` : ''}</div>`;
@@ -867,7 +869,7 @@ function renderCal() {
   if (!hasPlan()) body = `<p>아직 계획이 없어.</p><button class="go" data-setup>${BAR('#000')} 시작하기</button>`;
   else if (plan) {
     const p = planSession(c, plan.n, fails);
-    body += `${isToday ? '<span class="tag">오늘</span>' : ''}<span class="dim">${p.week}주차 · ${hhmm(timeOf(c, dow(calSel)))}</span><h1 style="margin:8px 0 6px">${p.day} ${DAYS[p.day].name}</h1>${big(p)}`
+    body += `<span class="dim">${p.week}주차 · ${hhmm(timeOf(c, dow(calSel)))}</span><h1 style="margin:8px 0 6px">${p.day} ${DAYS[p.day].name}</h1>${big(p)}`
       + (isToday ? `<button class="go" data-start>${BAR('#000')} ${going ? '이어하기' : '시작'}</button>` : '');
   } else if (isToday && !isOver(c, n0) && c.startDate <= today) {
     const nx = planned[0], p = planSession(c, n0, fails);
@@ -876,15 +878,11 @@ function renderCal() {
   } else if (c.startDate > calSel) body += `<p class="dim">시작 전 · ${md(c.startDate)}부터 ${prog.name}</p>`;
   else if (!done.length) body += `<p class="dim">${isOver(c, n0) ? '12주 완료! 설정에서 새 5RM으로 다시 시작해.' : '쉬는 날'}</p>`;
   $('dayCard').className = 'card' + (plan || !hasPlan() ? ' hero' : '');
-  $('dayCard').innerHTML = (hasPlan() && !(plan && isToday) ? head : '') + `<div style="margin-top:6px">${body}</div>`;   // today's plan has its own 오늘 tag
+  $('dayCard').innerHTML = head + `<div>${body}</div>`;
 }
-$('calGrid').onclick = e => { const b = e.target.closest('[data-date]'); if (b) { calSel = b.dataset.date; renderCal(); } };
+$('calGrid').onclick = e => { const b = e.target.closest('[data-date]'); if (b) { calSel = b.dataset.date; renderHome(); } };
 function startSession() { const { cur } = current(); if (!cur.startedAt || Date.now() - cur.startedAt > STALE) cur.startedAt = Date.now(); store.set('cur', cur); show('sess'); }
-$('dayCard').onclick = e => {
-  if (e.target.closest('[data-start]')) startSession();
-  if (e.target.closest('[data-setup]')) openSetup();
-};
-const moveMonth = k => { const [y, m] = calMonth.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); calMonth = d.toISOString().slice(0, 7); renderCal(); };
+const moveMonth = k => { const [y, m] = calMonth.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); calMonth = d.toISOString().slice(0, 7); renderHome(); };
 // In Safari (not the home-screen app): one line on how to install; push alerts only work installed.
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 $('install').hidden = standalone || !!store.get('installHid');
@@ -997,11 +995,11 @@ $('finish').onclick = () => {
   const failed = Object.keys(cur.failed).filter(l => cur.failed[l]).join(',');
   const minutes = cur.startedAt && Date.now() - cur.startedAt < STALE ? Math.max(1, Math.round((Date.now() - cur.startedAt) / 60000)) : '';
   addRow('sessions', { id: uuid(), date: todayStr(), n: plan.n, day: plan.day, sets: sets.concat(accs), failed, note: cur.note.trim(), minutes });
-  store.del('cur'); stopTimer(); calSel = todayStr(); calMonth = calSel.slice(0, 7); show('cal');
+  store.del('cur'); stopTimer(); calSel = todayStr(); calMonth = calSel.slice(0, 7); show('home');
   toast(minutes ? `운동 저장! ${minutes}분 · 수고했어` : '운동 저장! 수고했어');
 };
-$('sessBack').onclick = () => { if (!store.get('cur')?.touched) { store.del('cur'); stopTimer(); } show('cal'); };
-$('cancel').onclick = () => { if (!confirm('이번 운동을 취소할까? 체크한 내용이 지워져.')) return; store.del('cur'); stopTimer(); show('cal'); toast('운동 취소했어'); };
+$('sessBack').onclick = () => { if (!store.get('cur')?.touched) { store.del('cur'); stopTimer(); } show('home'); };
+$('cancel').onclick = () => { if (!confirm('이번 운동을 취소할까? 체크한 내용이 지워져.')) return; store.del('cur'); stopTimer(); show('home'); toast('운동 취소했어'); };
 setInterval(() => { if (document.body.dataset.view === 'sess' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') renderSess(); }, 15000);
 
 // Rest timer: counts from an end time, so it is right after the phone sleeps or the app is in the background.
@@ -1207,6 +1205,11 @@ function chart(c, pr) {
     <div class="dim">실선 = 실제 기록 · 점선 = 계획대로 갈 때</div>`;
 }
 function renderLog() {
+  const prog = PROGRAMS[cfg().program], wk = Math.floor((nextN(data.sessions, cfg().start) - cfg().start) / 3) + 1;
+  $('brand').innerHTML = `${BAR('#FF6B00')} ${hasPlan() ? prog.name : '프로그램 없음'}`;
+  $('today').textContent = '운동';
+  $('weekOf').textContent = hasPlan() ? (prog.weeks ? `${Math.min(wk, prog.weeks)}/${prog.weeks}주` : `${wk}주차`) : '';
+  renderWork();
   const c = cfg(), oldSum = Math.round(BIG3.reduce((a, l) => a + (c['old:' + l] || OLD_DEFAULT[l]), 0));
   $('goalTitle').textContent = `${oldSum} 복귀`;
   if (!hasPlan()) { $('goalCard').innerHTML = '<div class="card dim">계획을 시작하면 여기서 예전 기록까지 거리를 보여줘.</div>'; $('goalLifts').innerHTML = $('chart').innerHTML = ''; }
@@ -1351,7 +1354,7 @@ $('wz').addEventListener('click', e => {
   for (const d of [0, 1, 2, 3, 4, 5, 6]) values['t' + d] = wz.times[d];
   store.del('cur'); wz = null; setCfg(values);
   calSel = c.startDate > todayStr() ? c.startDate : todayStr(); calMonth = calSel.slice(0, 7);
-  show('cal'); toast(`${PROGRAMS[c.program].name} 시작!`);
+  show('home'); toast(`${PROGRAMS[c.program].name} 시작!`);
 });
 
 // ---------- 설정 ----------
@@ -1469,7 +1472,6 @@ function render() {
   // a sync finishing in the background must not redraw the box being typed in
   if (v === 'sess' && !typing()) renderSess();
   if (v === 'home') renderHome();
-  if (v === 'cal') renderCal();
   if (v === 'meal') renderMeal();
   if (v === 'log') renderLog();
   if (v === 'set' && !typing()) renderSettings();
@@ -1480,9 +1482,8 @@ function show(view) {
   document.activeElement?.blur?.();   // saves a box still being typed in
   if (view === 'set') daysPick = null;   // drop a half-made day choice, pick up the wizard's
   document.body.dataset.view = view;
-  for (const v of ['home', 'cal', 'meal', 'sess', 'log', 'set', 'setup']) $('v-' + v).hidden = v !== view;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === (view === 'log' ? 'cal' : view)));   // 기록 is part of 운동
-  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  for (const v of ['home', 'meal', 'sess', 'log', 'set', 'setup']) $('v-' + v).hidden = v !== view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
   scrollTo(0, 0);
   if (view === 'setup') renderSetup();
   else render();
@@ -1506,7 +1507,7 @@ if (setup.get('url') && setup.get('token')) {
 }
 $('url').value = store.get('url', ''); $('token').value = store.get('token', '');
 // opened from an alert (#cal, #meal), also while the app is already open
-const fromAlert = () => { const v = location.hash.slice(1); if (!['home', 'cal', 'meal'].includes(v)) return false; history.replaceState(null, '', location.pathname + location.search); if (!hasPlan()) return false; show(v); return true; };
+const fromAlert = () => { const v = { '#home': 'home', '#cal': 'home', '#meal': 'meal' }[location.hash]; if (!v) return false; history.replaceState(null, '', location.pathname + location.search); if (!hasPlan()) return false; show(v); return true; };
 if (!fromAlert()) hasPlan() ? show('home') : openSetup();
 addEventListener('hashchange', fromAlert);
 shareCfgWithWorker();

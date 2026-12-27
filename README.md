@@ -84,10 +84,10 @@ None set.
   - The picker: a bottom sheet with 6 part tabs (가슴·등·어깨·팔·하체·복근), search, and "직접 입력". Custom names show under "내 운동". The `EXERCISES` library has 109 entries with equipment.
   - Each accessory set is logged as weight × reps (`{lift:'acc', name, w, r, done}`), prefilled from the last session with that name (`lastSets`).
 
-## Structure (v1.7.0, the user's request)
+## Structure (v1.7.0-1.8.0, the user's request)
 - The app is 건강; 운동 and 식단 sit under it as equals. Tabs: 건강 / 운동 / 식단 / 설정.
-  - 건강 (`v-home`, the first screen): today's workout, what is left to eat today, 체중 · 인바디, and a card when the Sheet isn't connected.
-  - 운동: 달력 (`v-cal`) and 기록 (`v-log`) behind a switch at the top.
+  - 건강 (`v-home`, the first screen): one calendar for both areas (A/B/C = workouts; a line under the day = calories within the target, red = over, grey = not fully logged). Below it, the selected day's 운동 and 식단, then 체중 · 인바디. A card shows when the Sheet isn't connected.
+  - 운동 (`v-log`): today's or the next session, the 490 goal, charts and past workouts.
   - 설정 is grouped into 운동 / 식단 / 앱.
 - New name and icon (orange heart with a barbell). An iPhone keeps the old name and icon until the app is added to the home screen again, and re-adding starts with empty storage: connect and upload first.
 - The repo, URL, Sheet and Google Calendar keep their names (fitness-app, "운동").
@@ -179,6 +179,7 @@ None set.
 - v1.6.0 (2026-12-27): the 식단 tab. e2e passes in WebKit and Edge at 320/390/430 px; `fitness-tests\meal_check.py` passes on the live API (v7); `live_meal.py` ran two real photos through the PC and back; the worker restarted by itself after being killed.
   - Not checked: the camera on the real iPhone, the 21:30 push, a real Claude usage limit.
 - v1.7.0 (2026-12-27): the 건강 restructure. e2e passes in WebKit and Edge at 320/390/430 px.
+- v1.8.0 (2026-12-27): the calendar moved to the first screen and shows meals too. e2e passes in WebKit and Edge at 320/390/430 px.
 - **Left**: connect the iPhone home-screen app (paste the setup link into 설정 → 구글 시트 연결 → 주소), turn on push there, and register the Roadie coach schedule (needs the user to sign in to Roadie; `coach_data.py` already includes meals).
 - Earlier, now done — waiting on the user: the Google permission grant for Calendar, triggers and external requests. `setupTriggers` was started from the editor, and the "Google에서 인증하지 않은 앱" screen is open in the Aside browser; the user clicks "운동 API(안전하지 않음) 앱으로 이동" and then allows.
 - Next:
