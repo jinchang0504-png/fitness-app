@@ -12,7 +12,7 @@ A personal workout log for the 매드게르만 (Madcow 5x5) program that the use
 None set.
 
 ## Decisions (2026-12-27)
-- No food or calorie tracking. Photo calorie analysis needs AI, and the user dropped food logging instead of adding AI.
+- Calorie tracking (v1.6.0, the user's request; reverses the earlier "no food logging"). See "Meals" below.
 - A separate app with the same stack as 먼지장부 (`C:\Users\jinch\budget-app`):
   - a PWA on GitHub Pages;
   - a Google Sheet behind an Apps Script web app, POST only, protected by a token;
@@ -84,14 +84,32 @@ None set.
   - The picker: a bottom sheet with 6 part tabs (가슴·등·어깨·팔·하체·복근), search, and "직접 입력". Custom names show under "내 운동". The `EXERCISES` library has 109 entries with equipment.
   - Each accessory set is logged as weight × reps (`{lift:'acc', name, w, r, done}`), prefilled from the last session with that name (`lastSets`).
 
+## Meals (v1.6.0)
+- Goal: calorie tracking. Defaults 2,400 kcal (about 300 under an estimated 2,700 maintenance) and 160 g protein, in config `kcalTarget` / `proteinTarget`.
+- Input: a photo with an optional memo, text, typed-in numbers, or one tap on an earlier meal ("다시 넣기").
+- The analysis runs on the user's PC with their own Claude Code subscription (`meal_worker.py`, model opus). Gemini was rejected: Hong Kong isn't on its list of available regions.
+  - The phone sends `mealAdd` (photo shrunk to 1024 px). The worker polls `mealNext` every 10 s, runs `claude -p` with no tools, and sends `mealResult`. The app polls every 5 s while a meal waits and the tab is open.
+  - Measured 2026-12-27: 24-25 s from tap to result, of which Claude is about 11 s.
+  - The photo is deleted from the Sheet once the meal is done. The Sheet's version history may keep it for a while.
+  - After 3 tries a meal is marked `error`. A usage limit doesn't count as a try: the worker pauses 5 minutes and the app says so.
+- When Claude can't tell what something is (pork or chicken), the result carries `ask` with full replacement items, so a tap changes the numbers at once.
+- Accuracy is unknown: there was no meal with known calories to compare with. `calibrate()` corrects the target from two weigh-ins at least 14 days apart, when 70% of the days between are fully logged (2+ meals). At most 150 kcal per step, and only when the user taps.
+- Days with fewer than 2 meals stay out of averages. An unlogged day is not a zero.
+- Alert at 21:30 when fewer than 2 meals are logged that day (`mealReminder` in `tick`, off with config `mealAlert` 0). It starts after the first meal ever logged.
+- The worker is the Windows scheduled task "운동 식단 분석" (`install_worker.ps1`: at logon, plus a check every 5 minutes).
+  - Log: `C:\Users\jinch\fitness-tests\meal_worker.log`.
+  - Stop for good: `Unregister-ScheduledTask -TaskName '운동 식단 분석'`, then end `pythonw.exe`.
+  - After changing `meal_worker.py`, end `pythonw.exe` so the task starts the new code.
+
 ## Files
+- `meal_worker.py`, `install_worker.ps1`: the meal analysis on the PC (`--test` = self-check, `--try photo.jpg` = one estimate).
 - `index.html`: the whole app.
   - Pure logic (`planSession`, `topAt`, `schedule`, `failCounts`, `programWeeks`, `projection`, `paceEstimate`, `fitRest`, `lastSets`, `EXERCISES`) sits near the top.
   - The self-check runs at `index.html?test` and sets the tab title to TEST OK.
 - `sw.js`, `manifest.webmanifest`, icons.
 - `Code.gs`: the Apps Script backend (`@OnlyCurrentDoc`, so it can only touch its own Sheet).
-  - Sheet tabs: `sessions` (+ `minutes`), `body`, `config`, `routine`, `queue`, `push`.
-  - Actions: `list`, `add`, `delete` (sessions/body/routine), `config`, `calQueue`, `pushSubscribe`, `pushText`, `pushTest`.
+  - Sheet tabs: `sessions` (+ `minutes`), `body`, `config`, `routine`, `queue`, `push`, `meals`, `photos`.
+  - Actions: `list`, `add`, `delete` (sessions/body/routine), `config`, `calQueue`, `pushSubscribe`, `pushText`, `pushTest`, `mealAdd`, `mealSet`, `mealDelete`, `mealNext`, `mealResult`.
   - Time trigger: `tick` every 15 minutes (`setupTriggers`, run once from the editor).
 
 - The end-to-end test lives outside the repo at `C:\Users\jinch\fitness-tests\e2e.py`. It runs against a mocked API in WebKit and Edge at 320, 390 and 430 px.
@@ -108,7 +126,7 @@ None set.
   - deleting a session.
 - Published (user approved, 2026-12-27): public repo https://github.com/jinchang0504-png/fitness-app, live at https://jinchang0504-png.github.io/fitness-app/. The live `?test` self-check shows TEST OK. Commits use the GitHub noreply email (repo-local git config). To update: commit and push to `main`.
 - Google side done (2026-12-27). Claude drove it in the user's Aside browser; the user clicked the permission grant.
-  - The Sheet is "운동" with an Apps Script project "운동 API". It's deployed as a web app (run as me, access: anyone) under the deployment now at version 6 ("운동 v6 보조운동 루틴"). Its description has changed with each version; the URL never did.
+  - The Sheet is "운동" with an Apps Script project "운동 API". It's deployed as a web app (run as me, access: anyone) under the deployment now at version 7 ("운동 v7 식단"). Its description has changed with each version; the URL never did.
   - The URL, token and setup link are not in the repo. They're in `C:\Users\jinch\fitness-tests\` (url.txt, token.txt, setup-link.txt, setup-qr.png), which is outside OneDrive and git. The token is also in Apps Script > Project Settings > Script properties.
   - To change Code.gs:
     1. Paste the new code into the editor and save.
@@ -150,7 +168,9 @@ None set.
   - All 설정 fields save on change. The word is 운동, not 세션. Dates read "12/29 화". Every ✕ is 40 px. The goal number follows the old records.
   - The calendar moves to the new day when the app stays open overnight; tapping the month title goes to today.
 - Google permission granted 2026-12-27: `tick` trigger registered, and the "운동" calendar placed and removed test events. `coach_data.py` works.
-- **Left**: connect the iPhone home-screen app (paste the setup link into 설정 → 구글 시트 연결 → 주소), turn on push there, and register the Roadie coach schedule (its server was off).
+- v1.6.0 (2026-12-27): the 식단 tab. e2e passes in WebKit and Edge at 320/390/430 px; `fitness-tests\meal_check.py` passes on the live API (v7); `live_meal.py` ran two real photos through the PC and back; the worker restarted by itself after being killed.
+  - Not checked: the camera on the real iPhone, the 21:30 push, a real Claude usage limit.
+- **Left**: connect the iPhone home-screen app (paste the setup link into 설정 → 구글 시트 연결 → 주소), turn on push there, and register the Roadie coach schedule (needs the user to sign in to Roadie; `coach_data.py` already includes meals).
 - Earlier, now done — waiting on the user: the Google permission grant for Calendar, triggers and external requests. `setupTriggers` was started from the editor, and the "Google에서 인증하지 않은 앱" screen is open in the Aside browser; the user clicks "운동 API(안전하지 않음) 앱으로 이동" and then allows.
 - Next:
   1. After the grant, check that the `tick` trigger exists and the "운동" calendar has events at the right times; run `pushTest`.
