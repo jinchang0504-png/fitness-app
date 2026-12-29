@@ -226,6 +226,7 @@ html.ios-app #timer { bottom: auto; top: calc(var(--sh) - 34px - 78px - 64px); }
 </head>
 <body data-view="home">
 <div id="toast" hidden role="status"></div>
+<div class="card install" id="copyCard" hidden><span>여긴 Safari야. 홈 화면 앱에도 연결하려면 링크를 복사해서 앱의 설정 → 구글 시트 연결 → Apps Script 주소에 붙여넣어.</span><button id="copyLink" class="acc-t" style="flex:none">링크 복사</button></div>
 
 <section id="v-home">
   <div class="top"><div><div class="brand">건강</div><h1 id="homeDay"></h1></div></div>
@@ -680,7 +681,7 @@ function selfTest() {
 }
 
 // ---------- Data and sync ----------
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 // Public half of this app's own VAPID key pair; the private half lives only in Apps Script's Script Properties.
 const VAPID_PUBLIC = 'BFwkN2lD3jDrss0gmNRMvw5xz8t5Og0beePCEsfPXn7BO99rFD0rGiO2TUJh5Wjyt_cQylV6_ZJgepouvOuxM6E';
 function normalize(d) {
@@ -1421,6 +1422,7 @@ $('test').onclick = async () => {
   // a whole setup link pasted into 주소 works too (…#url=…&token=…)
   const pasted = new URLSearchParams(($('url').value.split('#')[1] || ''));
   if (pasted.get('url') && pasted.get('token')) { $('url').value = pasted.get('url'); $('token').value = pasted.get('token'); }
+  else if ($('url').value.includes(location.host)) { $('status').textContent = '✗ 비밀 부분이 빠진 주소야. Safari 화면 맨 위의 "링크 복사"를 눌러서 다시 붙여넣어줘.'; return; }
   store.set('url', $('url').value.trim()); store.set('token', $('token').value.trim());
   $('status').textContent = '확인 중…';
   try {
@@ -1506,6 +1508,12 @@ if (setup.get('url') && setup.get('token')) {
   toast('설정 완료 · 연결하는 중…');
 }
 $('url').value = store.get('url', ''); $('token').value = store.get('token', '');
+// The address bar loses the secret part above, so Safari on iOS gets a button that copies the whole link for the home-screen app.
+$('copyCard').hidden = !(navigator.standalone === false && store.get('url') && store.get('token'));
+$('copyLink').onclick = async () => {
+  try { await navigator.clipboard.writeText(location.origin + location.pathname + '#' + new URLSearchParams({ url: store.get('url'), token: store.get('token') })); toast('복사했어 · 이제 홈 화면 앱에 붙여넣어'); }
+  catch { toast('복사가 안 됐어. 다시 눌러줘'); }
+};
 // opened from an alert (#cal, #meal), also while the app is already open
 const fromAlert = () => { const v = { '#home': 'home', '#cal': 'home', '#meal': 'meal' }[location.hash]; if (!v) return false; history.replaceState(null, '', location.pathname + location.search); if (!hasPlan()) return false; show(v); return true; };
 if (!fromAlert()) hasPlan() ? show('home') : openSetup();

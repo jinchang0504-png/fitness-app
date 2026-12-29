@@ -179,6 +179,7 @@ None set.
 - v1.6.0 (2026-12-27): the 식단 tab. e2e passes in WebKit and Edge at 320/390/430 px; `fitness-tests\meal_check.py` passes on the live API (v7); `live_meal.py` ran two real photos through the PC and back; the worker restarted by itself after being killed.
   - Not checked: the camera on the real iPhone, the 21:30 push, a real Claude usage limit.
 - v1.7.0 (2026-12-27): the 건강 restructure. e2e passes in WebKit and Edge at 320/390/430 px.
+- v1.8.1 (2026-12-30): Safari on iOS shows a "링크 복사" button with the whole setup link (the address bar loses the secret part), and pasting an address without it gets a clear message.
 - v1.8.0 (2026-12-27): the calendar moved to the first screen and shows meals too. e2e passes in WebKit and Edge at 320/390/430 px.
 - **Left**: connect the iPhone home-screen app (paste the setup link into 설정 → 구글 시트 연결 → 주소), turn on push there, and register the Roadie coach schedule (needs the user to sign in to Roadie; `coach_data.py` already includes meals).
 - Earlier, now done — waiting on the user: the Google permission grant for Calendar, triggers and external requests. `setupTriggers` was started from the editor, and the "Google에서 인증하지 않은 앱" screen is open in the Aside browser; the user clicks "운동 API(안전하지 않음) 앱으로 이동" and then allows.
